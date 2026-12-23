@@ -418,7 +418,7 @@ func _build_business_tab() -> void:
 		row.add_child(title)
 		var detail := Label.new()
 		if b.owned:
-			detail.text = "صافي الربح: %s / دقيقة\nالإيراد: %s • المصروفات: %s\nالموظفون: %d • المدير: %s" % [
+			detail.text = _t("صافي الربح: %s / دقيقة\nالإيراد: %s • المصروفات: %s\nالموظفون: %d • المدير: %s", "Net profit: %s / min\nRevenue: %s • Expenses: %s\nEmployees: %d • Manager: %s") % [
 				GameState.format_money(GameState.get_business_profit_per_minute(business_id)),
 				GameState.format_money(GameState.get_business_revenue_per_minute(business_id)),
 				GameState.format_money(GameState.get_business_expenses_per_minute(business_id)),
@@ -436,7 +436,7 @@ func _build_business_tab() -> void:
 			action.text = _t("شراء النشاط", "Acquire business")
 			action.pressed.connect(_purchase_business.bind(business_id))
 		row.add_child(action)
-		business_panel.add_child(row)
+		_add_management_card(row)
 		_add_separator()
 
 func _build_district_tab() -> void:
@@ -457,7 +457,7 @@ func _build_district_tab() -> void:
 			travel.text = _t("الانتقال إلى الحي", "Travel to district")
 			travel.pressed.connect(_travel_to_district.bind(district_id))
 			row.add_child(travel)
-		business_panel.add_child(row)
+		_add_management_card(row)
 		_add_separator()
 
 func _build_staff_tab() -> void:
@@ -541,6 +541,19 @@ func _add_panel_title(value: String) -> void:
 	title.text = value
 	title.add_theme_font_size_override("font_size",20)
 	business_panel.add_child(title)
+
+func _add_management_card(content: Control) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color("#17232d", 0.96)
+	card_style.border_color = Color("#52636a", 0.82)
+	card_style.set_border_width_all(1)
+	card_style.set_corner_radius_all(11)
+	card_style.set_content_margin_all(11)
+	card.add_theme_stylebox_override("panel", card_style)
+	card.add_child(content)
+	business_panel.add_child(card)
 
 func _add_separator() -> void:
 	business_panel.add_child(HSeparator.new())
