@@ -648,6 +648,7 @@ func save_game() -> void:
 		"daily_job_completed": daily_job_completed,
 		"job_work_actions_completed": job_work_actions_completed,
 		"job_work_actions_required": job_work_actions_required,
+		"job_work_active": job_work_active,
 		"property_market": property_market,
 		"companies": companies,
 		"farm_assets": farm_assets,
@@ -721,6 +722,7 @@ func _apply_save(data: Dictionary) -> void:
 	job_work_active = false
 	last_living_settlement_day = int(data.get("last_living_settlement_day", 0))
 	accepted_job_id = str(data.get("accepted_job_id", ""))
+	job_work_active = bool(data.get("job_work_active", false)) and not accepted_job_id.is_empty() and job_work_actions_required > job_work_actions_completed
 	if data.get("property_market") is Dictionary:
 		property_market = _merge_saved_dictionary(property_market, data.property_market)
 	if data.get("companies") is Dictionary:
