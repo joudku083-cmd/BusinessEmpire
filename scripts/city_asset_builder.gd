@@ -99,7 +99,7 @@ func _build_roads(root: Node3D) -> void:
 		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
 		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
 		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
-		["RoadRuralConnector",Vector3(6,0.12,5.5),Vector3(115,-0.04,84.75)]
+		["RoadRuralConnector",Vector3(6,0.12,3.5),Vector3(115,-0.04,83.75)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -168,7 +168,7 @@ func _build_districts(root: Node3D, state: Node) -> void:
 		["real_estate","العقارات" if state.language == "ar" else "REAL ESTATE",Vector3(70,0,24),Color("#c7a96d")],
 		["technology","التقنية" if state.language == "ar" else "TECHNOLOGY",Vector3(20,0,60),Color("#779bc7")],
 		["financial","الحي المالي" if state.language == "ar" else "FINANCIAL DISTRICT",Vector3(20,0,-54),Color("#b49a65")],
-		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,102),Color("#78965e")],
+		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,100),Color("#78965e")],
 		["residential","الضواحي السكنية" if state.language == "ar" else "RESIDENTIAL SUBURBS",Vector3(-60,0,62),Color("#c1a58c")],
 		["university","الحي الجامعي" if state.language == "ar" else "UNIVERSITY QUARTER",Vector3(-60,0,-62),Color("#8d9db4")],
 		["entertainment","حي الترفيه" if state.language == "ar" else "ENTERTAINMENT QUARTER",Vector3(60,0,-62),Color("#b77c91")],
@@ -233,7 +233,7 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 			barn_roof.material_override = _surface_mat(Color("#654b3e"), 0.94, 40.0)
 			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(-17,1.8,7.1),Color("#493b32"))
 			for row in range(4):
-				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
+				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(-22,0.12,10.0+float(row)*2.1),Color("#786a4c"))
 		"residential":
 			for building_index in range(3):
 				var tower_height := 8.0 + float(building_index % 2) * 4.0
