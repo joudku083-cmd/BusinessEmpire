@@ -862,6 +862,9 @@ func _refresh_ui() -> void:
 		GameState.format_money(GameState.get_total_profit_per_minute()),
 		GameState.player_level
 	]
+	if status_label != null and GameState.job_work_active:
+		var work_percent := int(round(GameState.get_job_work_progress() * 100.0))
+		status_label.text = _t("الوردية قيد التنفيذ • %d%%","Work shift in progress • %d%%") % work_percent
 	if business_panel == null:
 		return
 	for child in business_panel.get_children():
@@ -1462,6 +1465,8 @@ func _show_notice(message: String) -> void:
 		localized = ("مهمة جاهزة: " if GameState.language == "ar" else "Mission ready: ") + mission_name
 	elif message.begins_with("Offline earnings: "):
 		localized = _t("أرباح أثناء الغياب: ", "Offline earnings: ") + message.trim_prefix("Offline earnings: ")
+	elif message == "Daily work completed":
+		localized = _t("أنهيت الوردية واستلمت أجرك","Shift completed and wages received")
 	elif message == "Manager appointed":
 		localized = _t("تم تعيين المدير", "Manager appointed")
 	elif message == "Investment purchased":
@@ -1501,7 +1506,12 @@ func _interact_with_target() -> void:
 		var job: Dictionary = GameState.daily_jobs.get(GameState.accepted_job_id, {})
 		var workplace: Vector3 = job.get("location", Vector3.ZERO)
 		if camera_rig.global_position.distance_to(workplace) <= 8.0:
-			_show_notice(_t("تم إنجاز العمل واستلام الأجر","Work completed and wages received") if GameState.complete_daily_job(GameState.accepted_job_id) else _t("تعذر إنهاء العمل","Could not complete the job"))
+			if GameState.job_work_active:
+				_show_notice(_t("أنت تعمل الآن. انتظر حتى تنتهي الوردية.","Your shift is already in progress."))
+			elif GameState.start_daily_job_work(GameState.accepted_job_id):
+				_show_notice(_t("بدأت الوردية. أنجز العمل وانتظر اكتمال شريط التقدم.","Shift started. Keep working until the progress completes."))
+			else:
+				_show_notice(_t("طاقتك غير كافية لبدء العمل. أنهِ اليوم لاستعادة طاقتك.","Not enough energy. End the day to recover."))
 			return
 	var camera := camera_rig.get_node_or_null("Camera3D") as Camera3D
 	if camera == null:
