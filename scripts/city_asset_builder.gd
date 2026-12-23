@@ -96,10 +96,10 @@ func _build_roads(root: Node3D) -> void:
 		["RoadRealEstateAccess",Vector3(6,0.12,5.5),Vector3(70,-0.04,6.75)],
 		["RoadTechnologyAccess",Vector3(6,0.12,41.5),Vector3(20,-0.04,24.75)],
 		["RoadFinancialAccess",Vector3(6,0.12,35.5),Vector3(20,-0.04,-21.75)],
-		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
-		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
-		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
-		["RoadRuralConnector",Vector3(6,0.12,3.5),Vector3(115,-0.04,83.75)]
+		["RoadResidentialConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,45)],
+		["RoadUniversityConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,-43)],
+		["RoadEntertainmentConnector",Vector3(70.5,0.12,3),Vector3(39.25,-0.04,-43)],
+		["RoadRuralConnector",Vector3(6,0.12,81.5),Vector3(110,-0.04,44.75)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -259,11 +259,11 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 			for post_index in range(5):
 				_cyl(root,"CoastalPierPost_%d"%post_index,0.16,1.8,origin+Vector3(-1.6,0.9,7.0+float(post_index)*2.5),Color("#75583e"))
 		"financial":
-			var financial_tower := _box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(8,9.1,8),Color("#9b8968"))
+			var financial_tower := _box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(11,9.1,8),Color("#9b8968"))
 			financial_tower.material_override = _surface_mat(Color("#9b8968"), 0.78, 36.0)
-			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(8,18.7,8),Color("#ead7aa"))
+			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(11,18.7,8),Color("#ead7aa"))
 			for floor_index in range(7):
-				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(8,2.0+float(floor_index)*2.3,8),Color("#d9c49b"))
+				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(11,2.0+float(floor_index)*2.3,8),Color("#d9c49b"))
 
 func _build_lamps(root: Node3D) -> void:
 	for i in range(8):
