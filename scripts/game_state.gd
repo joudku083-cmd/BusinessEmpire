@@ -509,7 +509,8 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 		return false
 	var current_stock := int(ops.get("inventory",0))
 	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
-	if current_stock + units > capacity:
+	var committed_stock := current_stock + get_company_pending_supply_units(company_id)
+	if committed_stock + units > capacity:
 		return false
 	var supply_cost := units * int(ops.get("unit_cost",0))
 	if cash_cents < supply_cost:
