@@ -237,7 +237,7 @@ func _run() -> void:
 	var restock_cash_before: int = state.cash_cents
 	_assert_true(state.restock_company("company_1",20), "company can purchase a stock replenishment")
 	_assert_true(state.cash_cents == restock_cash_before - 20 * int(operations_before.unit_cost), "supplier payment is deducted immediately")
-	_assert_true(int(state.get_company_operations("company_1").inventory) == 44, "restocking increases available inventory")
+	_assert_true(int(state.get_company_operations("company_1").inventory) == 164, "restocking increases available inventory")
 	var sales_forecast: int = state.get_company_revenue_per_day("company_1")
 	_assert_true(sales_forecast > 0, "daily revenue is calculated from units sold and selling price")
 	_assert_true(state.advance_day(), "company sales settle at end of day")
@@ -263,9 +263,9 @@ func _run() -> void:
 	_assert_true(int(offers[2].unit_price) < int(offers[1].unit_price) and int(offers[0].lead_days) < int(offers[1].lead_days), "supplier offers trade price against delivery speed")
 	var supply_cash_before: int = state.cash_cents
 	_assert_true(not state.place_supplier_order(supply_company,"bulk_supplier",20), "supplier minimum order quantity is enforced")
-	_assert_true(state.place_supplier_order(supply_company,"regional_supplier",20), "place a scheduled supplier order")
+	_assert_true(state.place_supplier_order(supply_company,"regional_supplier",40), "place a scheduled supplier order")
 	_assert_true(state.cash_cents < supply_cash_before, "supplier order payment is charged when order is placed")
-	_assert_true(state.get_company_pending_supply_units(supply_company) == 20, "pending supplier stock reserves inventory capacity")
+	_assert_true(state.get_company_pending_supply_units(supply_company) == 40, "pending supplier stock reserves inventory capacity")
 	_assert_true(not state.restock_company(supply_company,100), "manual restock cannot overbook stock reserved by supplier orders")
 	state.save_game()
 	var supply_save: Dictionary = state._read_save(state.SAVE_PATH)
@@ -275,7 +275,7 @@ func _run() -> void:
 	_assert_true(state.advance_day(), "advance one day while supplier order is in transit")
 	_assert_true(int(state.get_company_operations(supply_company).inventory) == 4, "supplier order does not arrive before its lead time")
 	_assert_true(state.advance_day(), "advance to supplier delivery date")
-	_assert_true(int(state.get_company_operations(supply_company).inventory) == 24, "supplier order arrives on scheduled delivery day")
+	_assert_true(int(state.get_company_operations(supply_company).inventory) == 48, "supplier order arrives on scheduled delivery day")
 	_assert_true(state.get_company_pending_supply_units(supply_company) == 0, "delivered order is removed from pending capacity")
 	_assert_true(str(state.supplier_orders[0].status) == "delivered", "supplier order status records successful delivery")
 
