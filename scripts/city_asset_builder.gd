@@ -169,8 +169,11 @@ func _build_districts(root: Node3D, state: Node) -> void:
 		var origin: Vector3 = spec[2]
 		var unlocked: bool = state.is_district_unlocked(id)
 		var tint: Color = spec[3] if unlocked else Color("#596064")
-		_box(root,"DistrictPad_"+id,Vector3(29,0.28,29),origin+Vector3(0,0.03,0),tint.darkened(0.22))
-		_box(root,"DistrictInset_"+id,Vector3(26,0.08,26),origin+Vector3(0,0.2,0),Color("#c8c3ad") if unlocked else Color("#777b78"))
+		var district_pad := _box(root,"DistrictPad_"+id,Vector3(29,0.28,29),origin+Vector3(0,0.03,0),tint.darkened(0.22))
+		district_pad.material_override = _surface_mat(tint.darkened(0.22), 0.93, 46.0)
+		var district_inset_color := Color("#c8c3ad") if unlocked else Color("#777b78")
+		var district_inset := _box(root,"DistrictInset_"+id,Vector3(26,0.08,26),origin+Vector3(0,0.2,0),district_inset_color)
+		district_inset.material_override = _surface_mat(district_inset_color, 0.9, 54.0)
 		var sign := Label3D.new()
 		sign.name = "DistrictSign_"+id
 		sign.text = str(spec[1]) if unlocked else ("مغلق • " if state.language == "ar" else "LOCKED • ") + str(spec[1])
@@ -203,7 +206,8 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 				_cyl(root,"IndustrialTank_%d"%i,1.7,4.8,origin+Vector3(-4.5+float(i)*4.5,2.6,4),Color("#9da8a2"))
 				_cyl(root,"IndustrialTankTop_%d"%i,1.72,0.18,origin+Vector3(-4.5+float(i)*4.5,5.05,4),tint)
 		"logistics":
-			_box(root,"LogisticsWarehouse",Vector3(15,5.5,8),origin+Vector3(0,2.9,2),Color("#8d9996"))
+			var warehouse := _box(root,"LogisticsWarehouse",Vector3(15,5.5,8),origin+Vector3(0,2.9,2),Color("#8d9996"))
+			warehouse.material_override = _surface_mat(Color("#8d9996"), 0.88, 42.0)
 			for i in range(3):
 				_box(root,"WarehouseDoor_%d"%i,Vector3(3.2,3.2,0.18),origin+Vector3(-4.5+float(i)*4.5,1.8,6.1),Color("#52666a"))
 		"real_estate":
@@ -213,12 +217,15 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 				for floor_index in range(3):
 					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,4.65),Color("#83b7c1"))
 		"technology":
-			_box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(0,7.6,1),Color("#607e9c"))
+			var technology_tower := _box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(0,7.6,1),Color("#607e9c"))
+			technology_tower.material_override = _surface_mat(Color("#607e9c"), 0.72, 38.0)
 			for floor_index in range(6):
 				_box(root,"TechnologyLightBand_%d"%floor_index,Vector3(7.15,0.12,7.15),origin+Vector3(0,2.2+float(floor_index)*2.1,1),Color("#9bd5df"))
 		"rural":
-			_box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(0,2.7,1),Color("#9b7856"))
-			_box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(0,5.55,1),Color("#654b3e"))
+			var barn := _box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(0,2.7,1),Color("#9b7856"))
+			barn.material_override = _surface_mat(Color("#9b7856"), 0.9, 32.0)
+			var barn_roof := _box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(0,5.55,1),Color("#654b3e"))
+			barn_roof.material_override = _surface_mat(Color("#654b3e"), 0.94, 40.0)
 			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(0,1.8,5.1),Color("#493b32"))
 			for row in range(4):
 				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
@@ -229,22 +236,26 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 				for floor_index in range(3):
 					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,5.08),Color("#86b9c5"))
 		"university":
-			_box(root,"UniversityHall",Vector3(16,6.5,10),origin+Vector3(0,3.35,1),Color("#c6b99e"))
+			var university_hall := _box(root,"UniversityHall",Vector3(16,6.5,10),origin+Vector3(0,3.35,1),Color("#c6b99e"))
+			university_hall.material_override = _surface_mat(Color("#c6b99e"), 0.88, 36.0)
 			_box(root,"UniversityEntrance",Vector3(5,3.4,0.3),origin+Vector3(0,1.8,6.2),Color("#526f80"))
 			for column_index in range(4):
 				_cyl(root,"UniversityColumn_%d"%column_index,0.28,4.2,origin+Vector3(-5.4+float(column_index)*3.6,2.2,6.45),Color("#e9dfc9"))
 		"entertainment":
-			_box(root,"EntertainmentTheatre",Vector3(15,7,8),origin+Vector3(0,3.6,1),Color("#604d5b"))
+			var theatre := _box(root,"EntertainmentTheatre",Vector3(15,7,8),origin+Vector3(0,3.6,1),Color("#604d5b"))
+			theatre.material_override = _surface_mat(Color("#604d5b"), 0.84, 34.0)
 			_box(root,"TheatreMarquee",Vector3(12,1.1,0.7),origin+Vector3(0,6.5,5.2),Color("#d5a35f"))
 			for bulb_index in range(7):
 				_cyl(root,"TheatreBulb_%d"%bulb_index,0.12,0.16,origin+Vector3(-5.0+float(bulb_index)*1.65,6.5,5.65),Color("#ffe3a2"))
 		"coastal":
 			_box(root,"CoastalPromenade",Vector3(25,0.3,5),origin+Vector3(0,0.35,5),Color("#d4c8ae"))
-			_box(root,"CoastalPier",Vector3(4,0.35,15),origin+Vector3(0,0.3,15),Color("#9a7958"))
+			var pier := _box(root,"CoastalPier",Vector3(4,0.35,15),origin+Vector3(0,0.3,15),Color("#9a7958"))
+			pier.material_override = _surface_mat(Color("#9a7958"), 0.86, 24.0)
 			for post_index in range(5):
 				_cyl(root,"CoastalPierPost_%d"%post_index,0.16,1.8,origin+Vector3(-1.6,0.9,9.0+float(post_index)*3.0),Color("#75583e"))
 		"financial":
-			_box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
+			var financial_tower := _box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
+			financial_tower.material_override = _surface_mat(Color("#9b8968"), 0.78, 36.0)
 			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(0,18.7,1),Color("#ead7aa"))
 			for floor_index in range(7):
 				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(0,2.0+float(floor_index)*2.3,1),Color("#d9c49b"))
@@ -252,16 +263,19 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 func _build_lamps(root: Node3D) -> void:
 	for i in range(8):
 		var x := -70.0+float(i)*20.0
-		_cyl(root,"LampPost_%d"%i,0.11,5,Vector3(x,2.5,8),Color("#59636a"))
+		var post := _cyl(root,"LampPost_%d"%i,0.11,5,Vector3(x,2.5,8),Color("#59636a"))
+		post.material_override = _surface_mat(Color("#59636a"), 0.62, 52.0)
 		_box(root,"LampHead_%d"%i,Vector3(0.9,0.18,0.38),Vector3(x,5,8),Color("#f5d994"))
-		_box(root,"BenchSeat_%d"%i,Vector3(2,0.18,0.65),Vector3(x,0.75,11),Color("#8b6445"))
+		var bench := _box(root,"BenchSeat_%d"%i,Vector3(2,0.18,0.65),Vector3(x,0.75,11),Color("#8b6445"))
+		bench.material_override = _surface_mat(Color("#8b6445"), 0.78, 28.0)
 
 func _build_trees(root: Node3D) -> void:
 	var positions := [Vector3(-92,0,15),Vector3(-62,0,15),Vector3(-28,0,15),Vector3(28,0,15),Vector3(62,0,15),Vector3(92,0,15),Vector3(-92,0,-15),Vector3(-62,0,-15),Vector3(28,0,-15),Vector3(62,0,-15),Vector3(92,0,-15)]
 	var canopy_transforms: Array[Transform3D] = []
 	for i in range(positions.size()):
 		var p: Vector3 = positions[i]
-		_cyl(root,"TreeTrunk_%d"%i,0.38,2.1,p+Vector3(0,1.05,0),Color("#805b40"))
+		var trunk := _cyl(root,"TreeTrunk_%d"%i,0.38,2.1,p+Vector3(0,1.05,0),Color("#805b40"))
+		trunk.material_override = _surface_mat(Color("#805b40"), 0.96, 22.0)
 		# Three overlapping canopy clusters create a fuller silhouette with one draw batch.
 		var cluster_scale := 0.72 + float(i % 3) * 0.07
 		for cluster in range(3):
