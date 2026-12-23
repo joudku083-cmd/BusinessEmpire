@@ -36,8 +36,8 @@ func _physics_process(delta: float) -> void:
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
 	var input_vector := Vector2.ZERO
-	input_vector.y = float(movement_flags.forward) - float(movement_flags.back)
-	input_vector.x = float(movement_flags.right) - float(movement_flags.left)
+	input_vector.y = (1.0 if bool(movement_flags.forward) else 0.0) - (1.0 if bool(movement_flags.back) else 0.0)
+	input_vector.x = (1.0 if bool(movement_flags.right) else 0.0) - (1.0 if bool(movement_flags.left) else 0.0)
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 		input_vector.y += 1.0
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
