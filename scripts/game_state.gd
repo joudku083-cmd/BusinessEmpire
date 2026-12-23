@@ -118,7 +118,7 @@ func _ready() -> void:
 func _refresh_daily_jobs() -> void:
 	daily_jobs = {
 		"shop_assistant": {"title":"Shop assistant","employer":"Market Stores","district":"commercial","location":Vector3(-10,0,28),"wage":4300,"duration_minutes":3,"accepted":false,"completed":false},
-		"construction": {"title":"Construction labourer","employer":"Urban Works","district":"commercial","location":Vector3(0,0,44),"wage":6100,"duration_minutes":5,"accepted":false,"completed":false},
+		"construction": {"title":"Construction labourer","employer":"Urban Works","district":"commercial","location":Vector3(-20,0,43),"wage":6100,"duration_minutes":5,"accepted":false,"completed":false},
 		"courier": {"title":"Food and parcel courier","employer":"City Delivery","district":"logistics","location":Vector3(-62,0,34),"wage":5200,"duration_minutes":4,"accepted":false,"completed":false},
 		"farmhand": {"title":"Farm hand","employer":"Green Valley Farm","district":"rural","location":Vector3(105,0,106),"wage":4800,"duration_minutes":4,"accepted":false,"completed":false},
 		"waiter": {"title":"Cafe and restaurant waiter","employer":"Central Hospitality","district":"restaurants","location":Vector3(24,0,28),"wage":5600,"duration_minutes":4,"accepted":false,"completed":false},
