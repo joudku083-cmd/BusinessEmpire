@@ -563,7 +563,7 @@ func _create_hud() -> void:
 	top.offset_top = 12
 	top.offset_bottom = 112 if get_viewport().get_visible_rect().size.x >= 720.0 else 150
 	root.add_child(top)
-	var header_layout := HBoxContainer.new()
+	var header_layout := BoxContainer.new()
 	header_layout.add_theme_constant_override("separation", 18)
 	if get_viewport().get_visible_rect().size.x < 720.0:
 		header_layout.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -724,7 +724,7 @@ func _apply_hud_layout() -> void:
 		top.offset_right = -12.0
 		top.offset_top = 8.0
 		top.offset_bottom = 150.0 if compact else 112.0
-		var header_layout := top.get_child(0) as HBoxContainer
+		var header_layout := top.get_child(0) as BoxContainer
 		if header_layout != null:
 			header_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			header_layout.vertical = compact
