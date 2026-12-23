@@ -142,6 +142,7 @@ func _run() -> void:
 				quit(1)
 				return
 		facade_bounds.append(facade_bounds_world)
+	var property_bounds_list: Array[AABB] = []
 	var property_ids := ["small_plot", "corner_shop_unit", "starter_home", "orchard_farm", "residential_apartment", "university_shop", "entertainment_venue", "coastal_plot", "residential_villa", "industrial_warehouse", "campus_cafe", "coastal_guesthouse", "livestock_farm"]
 	for property_id in property_ids:
 		var property_body := city.get_node_or_null("Property_" + property_id) as StaticBody3D
@@ -159,6 +160,19 @@ func _run() -> void:
 				instance.queue_free()
 				quit(1)
 				return
+		for facade_bounds_world in facade_bounds:
+			if property_bounds.intersects(facade_bounds_world):
+				push_error("City layout test failed: property overlaps a business facade: " + property_id)
+				instance.queue_free()
+				quit(1)
+				return
+		for previous_property_bounds in property_bounds_list:
+			if property_bounds.intersects(previous_property_bounds):
+				push_error("City layout test failed: property lots overlap: " + property_id)
+				instance.queue_free()
+				quit(1)
+				return
+		property_bounds_list.append(property_bounds)
 	var signal_layer := city.get_node_or_null("CityLifeAndTraffic") as Node3D
 	if signal_layer == null:
 		push_error("City layout test failed: traffic signal layer missing.")
@@ -195,6 +209,13 @@ func _run() -> void:
 			quit(1)
 			return
 		var pole_bounds: AABB = signal_pole.global_transform * signal_pole.get_aabb()
+		for road in road_meshes:
+			var road_bounds: AABB = road.global_transform * road.get_aabb()
+			if pole_bounds.intersects(road_bounds):
+				push_error("City layout test failed: traffic signal pole intersects road " + road.name)
+				instance.queue_free()
+				quit(1)
+				return
 		for existing_facade_bounds in facade_bounds:
 			if pole_bounds.intersects(existing_facade_bounds):
 				push_error("City layout test failed: traffic signal intersects a business facade.")
