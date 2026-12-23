@@ -1394,10 +1394,10 @@ func _claim_mission(id: String) -> void:
 
 func _travel_to_district(id: String) -> void:
 	var positions := {
-		"commercial":Vector3(0,0,0),"restaurants":Vector3(34,0,0),"industrial":Vector3(-34,0,0),
-		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54),"rural":Vector3(105,0,82),
-		"residential":Vector3(-84,0,84),"university":Vector3(-84,0,-84),
-		"entertainment":Vector3(84,0,-84),"coastal":Vector3(0,0,105)
+		"commercial":Vector3(0,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-36,0,28),
+		"logistics":Vector3(-62,0,24),"real_estate":Vector3(62,0,24),"technology":Vector3(20,0,54),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,106),
+		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
+		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
 	camera_rig.travel_to(positions.get(id,Vector3.ZERO) + Vector3(0,0,15))
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)
