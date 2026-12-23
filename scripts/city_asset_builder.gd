@@ -59,6 +59,20 @@ func _build_roads(root: Node3D) -> void:
 	road_h.material_override = road_material
 	var road_v := _box(root,"MainRoadV",Vector3(8,0.13,224),Vector3(0,-0.03,0),ROAD)
 	road_v.material_override = road_material
+	# Branch roads connect the new residential, campus, leisure and rural districts.
+	var branch_roads: Array = [
+		["RoadResidentialConnectorV",Vector3(6,0.12,84),Vector3(-84,-0.04,42)],
+		["RoadResidentialConnectorH",Vector3(84,0.12,6),Vector3(-42,-0.04,84)],
+		["RoadUniversityConnectorV",Vector3(6,0.12,84),Vector3(-84,-0.04,-42)],
+		["RoadUniversityConnectorH",Vector3(84,0.12,6),Vector3(-42,-0.04,-84)],
+		["RoadEntertainmentConnectorV",Vector3(6,0.12,84),Vector3(84,-0.04,-42)],
+		["RoadEntertainmentConnectorH",Vector3(84,0.12,6),Vector3(42,-0.04,-84)],
+		["RoadRuralConnectorV",Vector3(6,0.12,82),Vector3(105,-0.04,41)],
+		["RoadRuralConnectorH",Vector3(105,0.12,6),Vector3(52.5,-0.04,82)]
+	]
+	for branch in branch_roads:
+		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
+		branch_mesh.material_override = road_material
 	var horizontal_dashes: Array[Vector3] = []
 	var vertical_dashes: Array[Vector3] = []
 	for i in range(-10,11):
