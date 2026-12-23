@@ -119,11 +119,19 @@ func _run() -> void:
 	_assert_true(state.accept_daily_job("shop_assistant"), "accept job before starting timed shift")
 	_assert_true(state.start_daily_job_work("shop_assistant"), "start a timed work shift")
 	_assert_true(state.player_energy == state.STARTING_ENERGY - state.JOB_WORK_ENERGY_COST, "starting work consumes energy")
+	_assert_true(state.job_work_actions_required == 2, "short daily job requires two interactive work tasks")
 	_assert_true(not state.start_daily_job_work("shop_assistant"), "cannot start the same shift twice")
-	state._process(state.JOB_WORK_DURATION_SECONDS * 0.5)
-	_assert_true(state.cash_cents == 0 and state.get_job_work_progress() > 0.49 and state.get_job_work_progress() < 0.51, "partial shift does not pay wages early")
-	state._process(state.JOB_WORK_DURATION_SECONDS * 0.5)
-	_assert_true(state.cash_cents == 4300 and not state.job_work_active and state.accepted_job_id.is_empty(), "completed timed shift pays wages exactly once")
+	_assert_true(state.perform_daily_job_action("shop_assistant"), "first interactive task is accepted")
+	_assert_true(state.cash_cents == 0 and state.get_job_work_progress() == 0.5, "partial task progress does not pay wages early")
+	state.save_game()
+	var saved_shift: Dictionary = state._read_save(state.SAVE_PATH)
+	state.job_work_active = false
+	state.job_work_actions_completed = 0
+	state._apply_save(saved_shift)
+	_assert_true(state.job_work_active and state.job_work_actions_completed == 1, "unfinished work shift resumes from saved task progress")
+	_assert_true(state.perform_daily_job_action("shop_assistant"), "final interactive task completes the shift")
+	_assert_true(state.cash_cents == 4300 and not state.job_work_active and state.accepted_job_id.is_empty(), "completed interactive shift pays wages exactly once")
+	_assert_true(not state.perform_daily_job_action("shop_assistant"), "completed shift cannot be paid or progressed twice")
 	_assert_true(state.advance_day(), "finish the day after a completed timed shift")
 	state.cash_cents = 1000000000
 	_assert_true(state.unlock_district("logistics"), "unlock logistics district for courier work")
