@@ -17,6 +17,7 @@ const BUSINESS_DATA := {
 }
 
 var camera_rig: Node3D
+var job_waypoints: Dictionary = {}
 var hud_layer: CanvasLayer
 var status_label: Label
 var stats_label: Label
@@ -386,6 +387,7 @@ func _refresh_farm_visuals(property_id: String) -> void:
 			animal_index += 1
 
 func _create_job_sites() -> void:
+	job_waypoints.clear()
 	for job_id in GameState.daily_jobs:
 		var job: Dictionary = GameState.daily_jobs[job_id]
 		var site := Node3D.new()
@@ -421,6 +423,38 @@ func _create_job_sites() -> void:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.modulate = Color("#fff0cc")
 		site.add_child(sign)
+		var waypoint := Node3D.new()
+		waypoint.name = "ActiveJobWaypoint"
+		waypoint.position.y = 0.2
+		waypoint.visible = str(job_id) == GameState.accepted_job_id
+		site.add_child(waypoint)
+		var ring := MeshInstance3D.new()
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 0.72
+		ring_mesh.outer_radius = 0.9
+		ring.mesh = ring_mesh
+		var ring_material := StandardMaterial3D.new()
+		ring_material.albedo_color = Color("#e6bd69")
+		ring_material.emission_enabled = true
+		ring_material.emission = Color("#e6bd69")
+		ring_material.emission_energy_multiplier = 1.4
+		ring.material_override = ring_material
+		waypoint.add_child(ring)
+		var arrow := MeshInstance3D.new()
+		var arrow_mesh := ConeMesh.new()
+		arrow_mesh.bottom_radius = 0.32
+		arrow_mesh.height = 0.8
+		arrow.mesh = arrow_mesh
+		arrow.position.y = 1.35
+		arrow.material_override = ring_material
+		waypoint.add_child(arrow)
+		job_waypoints[str(job_id)] = waypoint
+
+func _refresh_job_waypoints() -> void:
+	for job_id in job_waypoints:
+		var waypoint := job_waypoints[job_id] as Node3D
+		if waypoint != null:
+			waypoint.visible = str(job_id) == GameState.accepted_job_id
 
 func _create_city_life() -> void:
 	var city_life := Node3D.new()
@@ -678,6 +712,7 @@ func _open_tab(tab_name: String) -> void:
 	_refresh_ui()
 
 func _refresh_ui() -> void:
+	_refresh_job_waypoints()
 	if stats_label == null:
 		return
 	var compact_stats := get_viewport().get_visible_rect().size.x < 720.0
@@ -709,7 +744,7 @@ func _build_job_tab() -> void:
 	var summary := Label.new()
 	summary.text = _t("اليوم %d • صافي الثروة %s • المعيشة: سكن %s + طعام %s + مواصلات %s • الطاقة %d%%","Day %d • Net worth %s • Living: rent %s + food %s + transport %s • Energy %d%%") % [
 		GameState.day_number, GameState.format_money(GameState.get_net_worth_cents()),
-		GameState.format_money(GameState.DAILY_RENT_CENTS),GameState.format_money(GameState.DAILY_FOOD_CENTS),
+		GameState.format_money(GameState.get_daily_housing_cost_cents()),GameState.format_money(GameState.DAILY_FOOD_CENTS),
 		GameState.format_money(GameState.DAILY_TRANSPORT_CENTS),GameState.player_energy
 	]
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -783,6 +818,7 @@ func _build_property_tab() -> void:
 			if item.kind == "land" and int(item.stage) < 3:
 				var build := Button.new()
 				build.text = _t("تنفيذ مرحلة البناء التالية","Build next construction stage")
+				build.disabled = not _is_near_property(str(property_id))
 				build.pressed.connect(_develop_property.bind(str(property_id)))
 				card.add_child(build)
 			if int(item.rent) == 0 and item.kind != "land":
