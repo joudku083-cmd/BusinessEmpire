@@ -9,7 +9,7 @@ const OFFLINE_CAP_SECONDS := 8.0 * 60.0 * 60.0
 const EUR_RATE := 0.92
 const SAVE_INTERVAL := 10.0
 
-var cash_cents: int = 1000000
+var cash_cents: int = 0
 var eur_cents: int = 0
 var selected_currency: String = "USD"
 var language: String = "ar"
@@ -31,11 +31,16 @@ var districts: Dictionary = {
 	"logistics": {"name": "Logistics", "unlocked": false, "cost": 65000000, "business_ids": ["delivery_company"]},
 	"real_estate": {"name": "Real Estate", "unlocked": false, "cost": 250000000, "business_ids": ["hotel"]},
 	"technology": {"name": "Technology", "unlocked": false, "cost": 1200000000, "business_ids": ["software_company"]},
-	"financial": {"name": "Financial", "unlocked": false, "cost": 6000000000, "business_ids": ["investment_firm"]}
+	"financial": {"name": "Financial", "unlocked": false, "cost": 6000000000, "business_ids": ["investment_firm"]},
+	"rural": {"name": "Rural & Agriculture", "unlocked": false, "cost": 320000, "business_ids": []},
+	"residential": {"name": "Residential Suburbs", "unlocked": false, "cost": 480000, "business_ids": []},
+	"university": {"name": "University Quarter", "unlocked": false, "cost": 950000, "business_ids": []},
+	"entertainment": {"name": "Entertainment Quarter", "unlocked": false, "cost": 1450000, "business_ids": []},
+	"coastal": {"name": "Coastal District", "unlocked": false, "cost": 2100000, "business_ids": []}
 }
 
 var businesses: Dictionary = {
-	"corner_store": {"name":"Corner Store","district":"commercial","cost":0,"revenue":18000,"expense":4500,"level":1,"owned":true,"employees":1,"manager":false,"description":"A neighborhood convenience store."},
+	"corner_store": {"name":"Corner Store","district":"commercial","cost":85000,"revenue":18000,"expense":4500,"level":1,"owned":false,"employees":0,"manager":false,"description":"A neighborhood convenience store."},
 	"fashion_shop": {"name":"Fashion Boutique","district":"commercial","cost":180000,"revenue":42000,"expense":13000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A premium clothing retailer."},
 	"coffee_house": {"name":"Coffee House","district":"restaurants","cost":550000,"revenue":78000,"expense":28000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A busy specialty coffee shop."},
 	"restaurant": {"name":"City Restaurant","district":"restaurants","cost":1100000,"revenue":145000,"expense":62000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A full-service restaurant."},
@@ -72,8 +77,261 @@ var mission_claimed: Dictionary = {}
 var mission_ready_notified: Dictionary = {}
 var _offline_elapsed: int = 0
 
+# Life-simulation progression: the player starts with no cash or owned assets.
+const DAILY_RENT_CENTS := 700
+const DAILY_FOOD_CENTS := 700
+const DAILY_TRANSPORT_CENTS := 400
+const DAILY_LIVING_COST_CENTS := DAILY_RENT_CENTS + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
+const STARTING_ENERGY := 100
+var player_name: String = "New Entrepreneur"
+var player_energy: int = STARTING_ENERGY
+var day_number: int = 1
+var debt_cents: int = 0
+var accepted_job_id: String = ""
+var daily_job_completed: bool = false
+var daily_jobs: Dictionary = {}
+var owned_properties: Dictionary = {}
+var property_market: Dictionary = {
+	"small_plot": {"name":"Small Building Plot","kind":"land","price":65000,"district":"commercial","owned":false,"stage":0,"rent":0,"company_id":""},
+	"corner_shop_unit": {"name":"Vacant Shop Unit","kind":"shop","price":95000,"district":"commercial","owned":false,"stage":0,"rent":0,"company_id":""},
+	"starter_home": {"name":"Small Apartment","kind":"home","price":125000,"district":"real_estate","owned":false,"stage":0,"rent":0,"company_id":""},
+	"orchard_farm": {"name":"Small Orchard Farm","kind":"farm","price":180000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""},
+	"residential_apartment": {"name":"Suburban Apartment","kind":"home","price":210000,"district":"residential","owned":false,"stage":0,"rent":0,"company_id":""},
+	"university_shop": {"name":"Campus Retail Unit","kind":"shop","price":165000,"district":"university","owned":false,"stage":0,"rent":0,"company_id":""},
+	"entertainment_venue": {"name":"Entertainment Venue","kind":"shop","price":390000,"district":"entertainment","owned":false,"stage":0,"rent":0,"company_id":""},
+	"coastal_plot": {"name":"Coastal Development Plot","kind":"land","price":275000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""},
+	"residential_villa": {"name":"Suburban Family Villa","kind":"home","price":540000,"district":"residential","owned":false,"stage":0,"rent":0,"company_id":""},
+	"industrial_warehouse": {"name":"Industrial Warehouse","kind":"shop","price":385000,"district":"industrial","owned":false,"stage":0,"rent":0,"company_id":""},
+	"campus_cafe": {"name":"University Cafe Unit","kind":"shop","price":245000,"district":"university","owned":false,"stage":0,"rent":0,"company_id":""},
+	"coastal_guesthouse": {"name":"Coastal Guesthouse","kind":"home","price":760000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""},
+	"livestock_farm": {"name":"Livestock Farm","kind":"farm","price":265000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""}
+}
+var companies: Dictionary = {}
+var farm_assets: Dictionary = {}
+var last_living_settlement_day: int = 0
+
 func _ready() -> void:
+	_refresh_daily_jobs()
 	load_game()
+
+
+func _refresh_daily_jobs() -> void:
+	daily_jobs = {
+		"shop_assistant": {"title":"Shop assistant","employer":"Market Stores","district":"commercial","location":Vector3(-10,0,2),"wage":4300,"duration_minutes":3,"accepted":false,"completed":false},
+		"construction": {"title":"Construction labourer","employer":"Urban Works","district":"commercial","location":Vector3(20,0,-13),"wage":6100,"duration_minutes":5,"accepted":false,"completed":false},
+		"courier": {"title":"Food and parcel courier","employer":"City Delivery","district":"logistics","location":Vector3(-78,0,8),"wage":5200,"duration_minutes":4,"accepted":false,"completed":false},
+		"farmhand": {"title":"Farm hand","employer":"Green Valley Farm","district":"rural","location":Vector3(105,0,82),"wage":4800,"duration_minutes":4,"accepted":false,"completed":false},
+		"waiter": {"title":"Cafe and restaurant waiter","employer":"Central Hospitality","district":"restaurants","location":Vector3(24,0,2),"wage":5600,"duration_minutes":4,"accepted":false,"completed":false},
+		"warehouse": {"title":"Warehouse loader","employer":"North Logistics","district":"logistics","location":Vector3(-78,0,0),"wage":6500,"duration_minutes":5,"accepted":false,"completed":false},
+		"campus_assistant": {"title":"Campus assistant","employer":"City University","district":"university","location":Vector3(-84,0,-84),"wage":5900,"duration_minutes":4,"accepted":false,"completed":false},
+		"event_staff": {"title":"Event crew member","employer":"Grand Events","district":"entertainment","location":Vector3(84,0,-84),"wage":7200,"duration_minutes":5,"accepted":false,"completed":false},
+		"coastal_vendor": {"title":"Coastal market assistant","employer":"Harbour Market","district":"coastal","location":Vector3(0,0,105),"wage":6200,"duration_minutes":4,"accepted":false,"completed":false}
+	}
+
+func accept_daily_job(job_id: String) -> bool:
+	if daily_job_completed or not accepted_job_id.is_empty() or not daily_jobs.has(job_id):
+		return false
+	var job: Dictionary = daily_jobs[job_id]
+	if bool(job.get("completed", false)) or not is_district_unlocked(str(job.get("district","commercial"))):
+		return false
+	job.accepted = true
+	daily_jobs[job_id] = job
+	accepted_job_id = job_id
+	_commit_change("Daily job accepted")
+	return true
+
+func complete_daily_job(job_id: String) -> bool:
+	if accepted_job_id != job_id or not daily_jobs.has(job_id) or daily_job_completed:
+		return false
+	var job: Dictionary = daily_jobs[job_id]
+	if not bool(job.get("accepted", false)):
+		return false
+	cash_cents += int(job.wage)
+	lifetime_earnings_cents += int(job.wage)
+	job.completed = true
+	daily_jobs[job_id] = job
+	daily_job_completed = true
+	accepted_job_id = ""
+	_commit_change("Daily work completed")
+	return true
+
+func get_daily_housing_cost_cents() -> int:
+	for home_id in ["starter_home","residential_apartment"]:
+		if property_market.has(home_id) and bool(property_market[home_id].get("owned",false)):
+			return 0
+	return DAILY_RENT_CENTS
+
+func get_daily_living_cost_cents() -> int:
+	return get_daily_housing_cost_cents() + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
+
+func advance_day() -> bool:
+	if not accepted_job_id.is_empty():
+		return false
+	var rental_income := 0
+	for property_id in property_market:
+		var rental_property: Dictionary = property_market[property_id]
+		if bool(rental_property.get("owned", false)):
+			rental_income += int(rental_property.get("rent", 0))
+	var business_income := 0
+	for company_id in companies:
+		var company: Dictionary = companies[company_id]
+		business_income += int(company.get("revenue_per_day",0)) - int(company.get("expenses_per_day",0)) - int(company.get("employees",0)) * 900
+	for farm_id in farm_assets:
+		if not property_market.has(farm_id) or not bool(property_market[farm_id].get("owned",false)):
+			continue
+		var farm: Dictionary = farm_assets[farm_id]
+		var tree_count := int(farm.get("olive_tree",0)) + int(farm.get("fruit_tree",0))
+		var animal_count := int(farm.get("chicken",0)) + int(farm.get("goat",0)) + int(farm.get("cow",0)) + int(farm.get("sheep",0))
+		business_income += int(farm.get("olive_tree",0)) * 150 + int(farm.get("fruit_tree",0)) * 190 + int(farm.get("chicken",0)) * 90 + int(farm.get("goat",0)) * 260 + int(farm.get("cow",0)) * 520 + int(farm.get("sheep",0)) * 310 - tree_count * 18 - animal_count * 35
+	var daily_net := rental_income + business_income
+	if daily_net >= 0:
+		cash_cents += daily_net
+		lifetime_earnings_cents += daily_net
+	else:
+		var operating_loss := -daily_net
+		var loss_paid := mini(cash_cents,operating_loss)
+		cash_cents -= loss_paid
+		debt_cents += operating_loss - loss_paid
+	var due := get_daily_living_cost_cents()
+	var paid := mini(cash_cents, due)
+	cash_cents -= paid
+	debt_cents += due - paid
+	last_living_settlement_day = day_number
+	day_number += 1
+	daily_job_completed = false
+	player_energy = STARTING_ENERGY
+	_refresh_daily_jobs()
+	_commit_change("Daily living costs settled")
+	return true
+
+func purchase_property(property_id: String) -> bool:
+	if not property_market.has(property_id):
+		return false
+	var item: Dictionary = property_market[property_id]
+	if bool(item.get("owned", false)) or not is_district_unlocked(str(item.get("district", "commercial"))) or cash_cents < int(item.price):
+		return false
+	cash_cents -= int(item.price)
+	item.owned = true
+	property_market[property_id] = item
+	owned_properties[property_id] = true
+	_commit_change("Property acquired")
+	return true
+
+func sell_property(property_id: String) -> bool:
+	if not property_market.has(property_id):
+		return false
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned", false)) or not str(item.get("company_id", "")).is_empty():
+		return false
+	var resale := int(float(item.price) * (0.82 + float(item.stage) * 0.04))
+	cash_cents += resale
+	item.owned = false
+	item.stage = 0
+	property_market[property_id] = item
+	owned_properties.erase(property_id)
+	_commit_change("Property sold")
+	return true
+
+func set_property_rent(property_id: String, daily_rent_cents: int) -> bool:
+	if not property_market.has(property_id) or daily_rent_cents < 0:
+		return false
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned", false)) or str(item.kind) == "land":
+		return false
+	item.rent = daily_rent_cents
+	property_market[property_id] = item
+	_commit_change("Rental price updated")
+	return true
+
+func develop_land(property_id: String) -> bool:
+	if not property_market.has(property_id):
+		return false
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned", false)) or str(item.kind) != "land" or int(item.stage) >= 3:
+		return false
+	var stage_costs := [0, 35000, 80000, 145000]
+	var next_stage := int(item.stage) + 1
+	var cost: int = stage_costs[next_stage]
+	if cash_cents < cost:
+		return false
+	cash_cents -= cost
+	item.stage = next_stage
+	property_market[property_id] = item
+	_commit_change("Construction stage completed")
+	return true
+
+func establish_company(property_id: String, company_name: String, brand_name: String, activity: String) -> bool:
+	if not property_market.has(property_id) or company_name.strip_edges().is_empty() or brand_name.strip_edges().is_empty():
+		return false
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned", false)) or not str(item.get("company_id", "")).is_empty():
+		return false
+	if str(item.kind) not in ["shop", "land"] or cash_cents < 12000:
+		return false
+	if str(item.kind) == "land" and int(item.stage) < 2:
+		return false
+	var activity_rates := {"retail":[7200,2800],"cafe":[8500,3900],"restaurant":[11500,6200],"services":[6800,2100],"logistics":[9800,4700],"workshop":[9000,5200]}
+	if not activity_rates.has(activity):
+		return false
+	cash_cents -= 12000
+	var company_id := "company_%d" % (companies.size() + 1)
+	companies[company_id] = {"name":company_name.strip_edges(),"brand":brand_name.strip_edges(),"activity":activity,"property_id":property_id,"employees":0,"revenue_per_day":int(activity_rates[activity][0]),"expenses_per_day":int(activity_rates[activity][1])}
+	item.company_id = company_id
+	property_market[property_id] = item
+	_commit_change("Company established")
+	return true
+
+func hire_company_employee(company_id: String) -> bool:
+	if not companies.has(company_id) or cash_cents < 3500:
+		return false
+	var company: Dictionary = companies[company_id]
+	cash_cents -= 3500
+	company.employees = int(company.employees) + 1
+	companies[company_id] = company
+	_commit_change("Company employee hired")
+	return true
+
+func buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> bool:
+	if not property_market.has(property_id) or quantity <= 0 or asset_type not in ["olive_tree","fruit_tree","chicken","goat","cow","sheep"]:
+		return false
+	var property: Dictionary = property_market[property_id]
+	if not bool(property.get("owned", false)) or str(property.kind) != "farm":
+		return false
+	var unit_prices := {"olive_tree":1800,"fruit_tree":2200,"chicken":900,"goat":6500,"cow":18000,"sheep":7200}
+	var total_cost := int(unit_prices[asset_type]) * quantity
+	if cash_cents < total_cost:
+		return false
+	cash_cents -= total_cost
+	if not farm_assets.has(property_id):
+		farm_assets[property_id] = {}
+	var assets: Dictionary = farm_assets[property_id]
+	assets[asset_type] = int(assets.get(asset_type, 0)) + quantity
+	farm_assets[property_id] = assets
+	_commit_change("Farm asset purchased")
+	return true
+
+func get_net_worth_cents() -> int:
+	var total := cash_cents - debt_cents
+	for property_id in property_market:
+		var property: Dictionary = property_market[property_id]
+		if bool(property.get("owned", false)):
+			var stage_values := [0,35000,115000,260000]
+			var stage := clampi(int(property.get("stage",0)),0,3)
+			total += int(property.price) + int(float(stage_values[stage]) * 0.7)
+	for company_id in companies:
+		var company: Dictionary = companies[company_id]
+		var daily_profit := int(company.get("revenue_per_day",0)) - int(company.get("expenses_per_day",0)) - int(company.get("employees",0)) * 900
+		total += maxi(0,daily_profit) * 90
+	for farm_id in farm_assets:
+		var assets: Dictionary = farm_assets[farm_id]
+		var farm_values := {"olive_tree":1800,"fruit_tree":2200,"chicken":900,"goat":6500,"cow":18000,"sheep":7200}
+		for asset_type in assets:
+			total += int(assets[asset_type]) * int(farm_values.get(asset_type,0))
+	for business_id in businesses:
+		var business: Dictionary = businesses[business_id]
+		if bool(business.get("owned", false)):
+			total += int(business.cost)
+	return total
 
 func _process(delta: float) -> void:
 	var profit_per_second := float(get_total_profit_per_minute()) / 60.0
@@ -346,7 +604,17 @@ func set_language(code: String) -> void:
 func save_game() -> void:
 	last_timestamp = int(Time.get_unix_time_from_system())
 	var data := {
-		"save_version": 1,
+		"save_version": 2,
+		"player_name": player_name,
+		"player_energy": player_energy,
+		"day_number": day_number,
+		"debt_cents": debt_cents,
+		"daily_job_completed": daily_job_completed,
+		"property_market": property_market,
+		"companies": companies,
+		"farm_assets": farm_assets,
+		"last_living_settlement_day": last_living_settlement_day,
+		"accepted_job_id": accepted_job_id,
 		"cash_cents": cash_cents,
 		"eur_cents": eur_cents,
 		"selected_currency": selected_currency,
@@ -405,6 +673,24 @@ func _read_save(path: String) -> Dictionary:
 
 func _apply_save(data: Dictionary) -> void:
 	cash_cents = int(data.get("cash_cents", cash_cents))
+	player_name = str(data.get("player_name", player_name))
+	player_energy = int(data.get("player_energy", STARTING_ENERGY))
+	day_number = int(data.get("day_number", 1))
+	debt_cents = int(data.get("debt_cents", 0))
+	daily_job_completed = bool(data.get("daily_job_completed", false))
+	last_living_settlement_day = int(data.get("last_living_settlement_day", 0))
+	accepted_job_id = str(data.get("accepted_job_id", ""))
+	if data.get("property_market") is Dictionary:
+		property_market = _merge_saved_dictionary(property_market, data.property_market)
+	if data.get("companies") is Dictionary:
+		companies = data.companies.duplicate(true)
+	if data.get("farm_assets") is Dictionary:
+		farm_assets = data.farm_assets.duplicate(true)
+	_refresh_daily_jobs()
+	if not accepted_job_id.is_empty() and daily_jobs.has(accepted_job_id):
+		var saved_job: Dictionary = daily_jobs[accepted_job_id]
+		saved_job.accepted = true
+		daily_jobs[accepted_job_id] = saved_job
 	eur_cents = int(data.get("eur_cents", 0))
 	selected_currency = str(data.get("selected_currency", "USD"))
 	language = str(data.get("language", "ar"))
@@ -443,6 +729,20 @@ func reset_for_tests() -> void:
 	mission_ready_notified.clear()
 	mission_claimed.clear()
 	cash_cents = 1000000
+	debt_cents = 0
+	day_number = 1
+	player_energy = STARTING_ENERGY
+	accepted_job_id = ""
+	daily_job_completed = false
+	_refresh_daily_jobs()
+	companies.clear()
+	farm_assets.clear()
+	owned_properties.clear()
+	for property_id in property_market:
+		property_market[property_id].owned = false
+		property_market[property_id].stage = 0
+		property_market[property_id].rent = 0
+		property_market[property_id].company_id = ""
 	eur_cents = 0
 	selected_currency = "USD"
 	player_level = 1

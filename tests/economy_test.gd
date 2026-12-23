@@ -93,6 +93,68 @@ func _run() -> void:
 	state._process(1.0)
 	_assert_true(state.cash_cents < 100, "unprofitable businesses deduct operating losses")
 
+
+	# Life-simulation: begin with no cash, no job and no owned business.
+	state.reset_for_tests()
+	state.cash_cents = 0
+	state.businesses.corner_store.owned = false
+	state.businesses.corner_store.employees = 0
+	_assert_true(state.get_daily_living_cost_cents() == 1800, "daily living costs include rent, food and transport")
+	state.property_market.starter_home.owned = true
+	_assert_true(state.get_daily_housing_cost_cents() == 0 and state.get_daily_living_cost_cents() == 1100, "owning a home removes daily rent")
+	state.property_market.starter_home.owned = false
+	_assert_true(not state.accept_daily_job("courier"), "cannot accept work in a locked district")
+	_assert_true(state.accept_daily_job("shop_assistant"), "accept one available daily job")
+	_assert_true(not state.accept_daily_job("courier"), "cannot accept multiple jobs in one day")
+	_assert_true(state.complete_daily_job("shop_assistant"), "complete accepted daily work")
+	_assert_true(state.cash_cents == 4300, "daily wage is credited to player cash")
+	_assert_true(not state.complete_daily_job("shop_assistant"), "daily job cannot be paid twice")
+	_assert_true(state.advance_day(), "settle living costs and advance to next day")
+	_assert_true(state.day_number == 2 and state.cash_cents == 2500, "daily living costs are deducted from wages")
+	state.cash_cents = 1000000000
+	_assert_true(state.unlock_district("logistics"), "unlock logistics district for courier work")
+	_assert_true(state.accept_daily_job("courier"), "new daily job board is available next day in an unlocked district")
+	_assert_true(not state.advance_day(), "cannot end day while a job is still active")
+	state.accepted_job_id = ""
+	state.cash_cents = 500000
+	_assert_true(state.purchase_property("small_plot"), "purchase a vacant building plot")
+	_assert_true(state.develop_land("small_plot"), "complete first construction stage")
+	_assert_true(state.develop_land("small_plot"), "complete second construction stage")
+	_assert_true(state.develop_land("small_plot"), "complete final construction stage")
+	_assert_true(not state.develop_land("small_plot"), "construction cannot exceed final stage")
+	_assert_true(state.establish_company("small_plot", "North Star Trading", "NORTHSTAR", "retail"), "establish a branded company on owned property")
+	var created_company_id := str(state.property_market.small_plot.company_id)
+	_assert_true(state.companies.has(created_company_id), "company is registered in the business registry")
+	_assert_true(state.hire_company_employee(created_company_id), "hire an employee into the new company")
+	_assert_true(not state.sell_property("small_plot"), "cannot sell property while a company occupies it")
+	state.cash_cents = 1000000
+	_assert_true(state.unlock_district("rural"), "unlock rural district")
+	_assert_true(state.purchase_property("orchard_farm"), "purchase an available farm")
+	_assert_true(state.buy_farm_asset("orchard_farm", "olive_tree", 3), "purchase multiple orchard trees")
+	_assert_true(state.buy_farm_asset("orchard_farm", "chicken", 4), "purchase farm animals")
+	_assert_true(int(state.farm_assets.orchard_farm.olive_tree) == 3, "farm tree inventory is tracked")
+	_assert_true(int(state.farm_assets.orchard_farm.chicken) == 4, "farm animal inventory is tracked")
+	_assert_true(state.get_net_worth_cents() > state.cash_cents, "net worth includes owned property")
+	state.cash_cents = 30000000
+	for district_id in ["residential","university","entertainment","coastal","industrial"]:
+		_assert_true(state.unlock_district(district_id), "unlock expanded city district: " + district_id)
+	_assert_true(state.purchase_property("coastal_plot"), "purchase a coastal development plot")
+	_assert_true(state.develop_land("coastal_plot"), "begin staged coastal construction")
+	_assert_true(state.develop_land("coastal_plot"), "continue staged coastal construction")
+	_assert_true(state.develop_land("coastal_plot"), "complete staged coastal construction")
+	_assert_true(state.purchase_property("university_shop"), "purchase a campus retail unit")
+	_assert_true(state.purchase_property("residential_apartment"), "purchase a suburban apartment")
+	_assert_true(state.set_property_rent("residential_apartment",3200), "set a custom daily rental price")
+	_assert_true(int(state.property_market.residential_apartment.rent) == 3200, "custom rental price is stored")
+	_assert_true(state.set_property_rent("residential_apartment",0), "withdraw a rental listing")
+	_assert_true(int(state.property_market.residential_apartment.rent) == 0, "withdrawn rental property stops generating rent")
+	_assert_true(state.purchase_property("residential_villa"), "purchase an additional residential property")
+	_assert_true(state.purchase_property("industrial_warehouse"), "purchase an industrial warehouse")
+	_assert_true(state.purchase_property("campus_cafe"), "purchase a university cafe unit")
+	_assert_true(state.purchase_property("coastal_guesthouse"), "purchase a coastal guesthouse")
+	_assert_true(state.purchase_property("livestock_farm"), "purchase a livestock farm")
+	_assert_true(state.buy_farm_asset("livestock_farm", "cow", 2), "purchase livestock for the second farm")
+	_assert_true(state.get_daily_living_cost_cents() == state.DAILY_FOOD_CENTS + state.DAILY_TRANSPORT_CENTS, "owning a home removes daily rent")
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
