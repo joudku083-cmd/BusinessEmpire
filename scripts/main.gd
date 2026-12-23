@@ -239,6 +239,42 @@ func _refresh_property_asset(property_id: String) -> void:
 			sign.text = str(GameState.companies[company_id].brand).to_upper()
 		else:
 			sign.text = _t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE")
+	var build_visuals := body.get_node_or_null("ConstructionVisuals")
+	if build_visuals != null:
+		build_visuals.queue_free()
+	if str(item.kind) == "land" and int(item.stage) > 0:
+		var construction := Node3D.new()
+		construction.name = "ConstructionVisuals"
+		body.add_child(construction)
+		var foundation := MeshInstance3D.new()
+		var foundation_mesh := BoxMesh.new()
+		foundation_mesh.size = Vector3(7.2,0.35,7.2)
+		foundation.mesh = foundation_mesh
+		foundation.position.y = 0.3
+		var concrete := StandardMaterial3D.new()
+		concrete.albedo_color = Color("#a7a397")
+		foundation.material_override = concrete
+		construction.add_child(foundation)
+		if int(item.stage) >= 2:
+			var walls := MeshInstance3D.new()
+			var walls_mesh := BoxMesh.new()
+			walls_mesh.size = Vector3(6.4,3.0,6.4)
+			walls.mesh = walls_mesh
+			walls.position.y = 1.95
+			var wall_material := StandardMaterial3D.new()
+			wall_material.albedo_color = Color("#c4b8a2")
+			walls.material_override = wall_material
+			construction.add_child(walls)
+		if int(item.stage) >= 3:
+			var roof := MeshInstance3D.new()
+			var roof_mesh := BoxMesh.new()
+			roof_mesh.size = Vector3(7.0,0.35,7.0)
+			roof.mesh = roof_mesh
+			roof.position.y = 3.65
+			var roof_material := StandardMaterial3D.new()
+			roof_material.albedo_color = Color("#66594c")
+			roof.material_override = roof_material
+			construction.add_child(roof)
 	var visual := body.get_node_or_null("PropertyVisual") as MeshInstance3D
 	if visual != null:
 		var source := visual.material_override as StandardMaterial3D
@@ -681,9 +717,16 @@ func _build_property_tab() -> void:
 				var brand_name := LineEdit.new()
 				brand_name.placeholder_text = _t("اسم العلامة التجارية","Brand name")
 				card.add_child(brand_name)
+				var activity_option := OptionButton.new()
+				var activity_ids := ["retail","cafe","restaurant","services","logistics","workshop"]
+				var activity_labels := [_t("تجارة التجزئة","Retail"),_t("مقهى","Cafe"),_t("مطعم","Restaurant"),_t("خدمات","Services"),_t("خدمات لوجستية","Logistics"),_t("ورشة إنتاج","Workshop")]
+				for activity_index in range(activity_ids.size()):
+					activity_option.add_item(activity_labels[activity_index])
+					activity_option.set_item_metadata(activity_index,activity_ids[activity_index])
+				card.add_child(activity_option)
 				var create := Button.new()
 				create.text = _t("تأسيس شركة في هذا العقار","Establish company here")
-				create.pressed.connect(_establish_company.bind(str(property_id),company_name,brand_name))
+				create.pressed.connect(_establish_company.bind(str(property_id),company_name,brand_name,activity_option))
 				card.add_child(create)
 			if str(item.company_id).is_empty():
 				var sell := Button.new()
@@ -730,8 +773,8 @@ func _build_farm_tab() -> void:
 		heading.add_theme_font_size_override("font_size", 17)
 		card.add_child(heading)
 		var inventory := Label.new()
-		inventory.text = _t("أشجار الزيتون: %d • الدجاج: %d • الماعز: %d • الأبقار: %d","Olive trees: %d • Chickens: %d • Goats: %d • Cows: %d") % [
-			int(assets.get("olive_tree",0)),int(assets.get("chicken",0)),int(assets.get("goat",0)),int(assets.get("cow",0))
+		inventory.text = _t("أشجار الزيتون: %d • الدجاج: %d • الماعز: %d • الأغنام: %d • الأبقار: %d","Olive trees: %d • Chickens: %d • Goats: %d • Sheep: %d • Cows: %d") % [
+			int(assets.get("olive_tree",0)),int(assets.get("chicken",0)),int(assets.get("goat",0)),int(assets.get("sheep",0)),int(assets.get("cow",0))
 		]
 		card.add_child(inventory)
 		var trees := Button.new()
@@ -746,6 +789,10 @@ func _build_farm_tab() -> void:
 		goat.text = _t("شراء ماعز","Buy goat")
 		goat.pressed.connect(_buy_farm_asset.bind(str(property_id),"goat"))
 		card.add_child(goat)
+		var sheep := Button.new()
+		sheep.text = _t("شراء خروف","Buy sheep")
+		sheep.pressed.connect(_buy_farm_asset.bind(str(property_id),"sheep"))
+		card.add_child(sheep)
 		var cow := Button.new()
 		cow.text = _t("شراء بقرة","Buy cow")
 		cow.pressed.connect(_buy_farm_asset.bind(str(property_id),"cow"))
@@ -776,13 +823,17 @@ func _sell_property(property_id: String) -> void:
 	_show_notice(_t("تم بيع العقار","Property sold") if success else _t("تعذر بيع العقار","Could not sell property"))
 
 func _develop_property(property_id: String) -> void:
-	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if GameState.develop_land(property_id) else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
+	var success := GameState.develop_land(property_id)
+	if success:
+		_refresh_property_asset(property_id)
+	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if success else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
 
 func _set_property_rent(property_id: String) -> void:
 	_show_notice(_t("تم عرض العقار للإيجار","Property listed for rent") if GameState.set_property_rent(property_id,1500) else _t("تعذر عرض العقار للإيجار","Could not list property for rent"))
 
-func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit) -> void:
-	var success := GameState.establish_company(property_id,company_name.text,brand_name.text,"retail")
+func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit, activity_option: OptionButton) -> void:
+	var activity := str(activity_option.get_item_metadata(activity_option.selected))
+	var success := GameState.establish_company(property_id,company_name.text,brand_name.text,activity)
 	if success:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم تأسيس الشركة","Company established") if success else _t("أدخل اسم الشركة والعلامة وتأكد من ملكية العقار","Enter a company and brand name and verify property ownership"))
