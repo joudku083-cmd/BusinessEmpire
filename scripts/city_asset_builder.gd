@@ -5,9 +5,11 @@ const GLASS := Color("#91c8d1")
 const TRIM := Color("#f4e7ca")
 const LEAF := Color("#5d936b")
 const ASPHALT_SHADER := preload("res://materials/stylized_asphalt.gdshader")
+const PROCEDURAL_SURFACE_SHADER := preload("res://materials/procedural_surface.gdshader")
 
 # Reuse identical surface materials across generated city meshes.
 var material_cache: Dictionary = {}
+var surface_material_cache: Dictionary = {}
 
 func _mat(c: Color, rough: float = 0.82) -> StandardMaterial3D:
 	var key := "%s|%.3f" % [c.to_html(true), rough]
@@ -18,6 +20,20 @@ func _mat(c: Color, rough: float = 0.82) -> StandardMaterial3D:
 	m.roughness = rough
 	material_cache[key] = m
 	return m
+
+func _surface_mat(c: Color, rough: float = 0.88, scale: float = 42.0) -> ShaderMaterial:
+	var key := "%s|%.3f|%.1f" % [c.to_html(true), rough, scale]
+	if surface_material_cache.has(key):
+		return surface_material_cache[key] as ShaderMaterial
+	var material := ShaderMaterial.new()
+	material.shader = PROCEDURAL_SURFACE_SHADER
+	material.set_shader_parameter("base_color", c)
+	material.set_shader_parameter("roughness_value", rough)
+	material.set_shader_parameter("detail_scale", scale)
+	material.set_shader_parameter("grain_amount", 0.026 if rough >= 0.8 else 0.012)
+	material.set_shader_parameter("variation_amount", 0.06)
+	surface_material_cache[key] = material
+	return material
 
 func _box(p: Node, n: String, s: Vector3, at: Vector3, c: Color) -> MeshInstance3D:
 	var v := MeshInstance3D.new()
@@ -82,14 +98,20 @@ func _build_roads(root: Node3D) -> void:
 	_add_box_multimesh(root,"RoadDashH",Vector3(3,0.025,0.16),horizontal_dashes,Color("#f4df9a"))
 	_add_box_multimesh(root,"RoadDashV",Vector3(0.16,0.025,3),vertical_dashes,Color("#f4df9a"))
 	# Continuous pedestrian corridors replace the former disconnected pavement pads.
-	_box(root,"SidewalkNorth",Vector3(224,0.24,2.7),Vector3(0,0.08,7.55),Color("#c9c4b8"))
-	_box(root,"SidewalkSouth",Vector3(224,0.24,2.7),Vector3(0,0.08,-7.55),Color("#c9c4b8"))
-	_box(root,"SidewalkEast",Vector3(2.7,0.24,224),Vector3(7.55,0.08,0),Color("#c9c4b8"))
-	_box(root,"SidewalkWest",Vector3(2.7,0.24,224),Vector3(-7.55,0.08,0),Color("#c9c4b8"))
+	var sidewalk_n := _box(root,"SidewalkNorth",Vector3(224,0.24,2.7),Vector3(0,0.08,7.55),Color("#c9c4b8"))
+	sidewalk_n.material_override = _surface_mat(Color("#c9c4b8"), 0.94, 58.0)
+	var sidewalk_s := _box(root,"SidewalkSouth",Vector3(224,0.24,2.7),Vector3(0,0.08,-7.55),Color("#c9c4b8"))
+	sidewalk_s.material_override = _surface_mat(Color("#c9c4b8"), 0.94, 58.0)
+	var sidewalk_e := _box(root,"SidewalkEast",Vector3(2.7,0.24,224),Vector3(7.55,0.08,0),Color("#c9c4b8"))
+	sidewalk_e.material_override = _surface_mat(Color("#c9c4b8"), 0.94, 58.0)
+	var sidewalk_w := _box(root,"SidewalkWest",Vector3(2.7,0.24,224),Vector3(-7.55,0.08,0),Color("#c9c4b8"))
+	sidewalk_w.material_override = _surface_mat(Color("#c9c4b8"), 0.94, 58.0)
 	# Raised curb lips provide a clear boundary between road and pedestrian areas.
 	for side in [-1.0,1.0]:
-		_box(root,"CurbHorizontal_%s"%str(side),Vector3(224,0.3,0.28),Vector3(0,0.17,side*4.18),Color("#e2ddcf"))
-		_box(root,"CurbVertical_%s"%str(side),Vector3(0.28,0.3,224),Vector3(side*4.18,0.17,0),Color("#e2ddcf"))
+		var curb_h := _box(root,"CurbHorizontal_%s"%str(side),Vector3(224,0.3,0.28),Vector3(0,0.17,side*4.18),Color("#e2ddcf"))
+		curb_h.material_override = _surface_mat(Color("#e2ddcf"), 0.91, 48.0)
+		var curb_v := _box(root,"CurbVertical_%s"%str(side),Vector3(0.28,0.3,224),Vector3(side*4.18,0.17,0),Color("#e2ddcf"))
+		curb_v.material_override = _surface_mat(Color("#e2ddcf"), 0.91, 48.0)
 	# Fine edge lines and parking bay separators improve road readability.
 	_box(root,"RoadEdgeNorth",Vector3(224,0.025,0.1),Vector3(0,0.04,3.55),Color("#b9b8ad"))
 	_box(root,"RoadEdgeSouth",Vector3(224,0.025,0.1),Vector3(0,0.04,-3.55),Color("#b9b8ad"))
@@ -299,9 +321,12 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		building.input_ray_pickable = true
 		building.position = spec.position
 		root.add_child(building)
-		_box(building,"Facade",Vector3(width,height,7.5),Vector3(0,height*0.5,0),tint)
-		_box(building,"Foundation",Vector3(width+0.7,0.45,8),Vector3(0,0.22,0),Color("#777b78"))
-		_box(building,"RoofLip",Vector3(width+0.45,0.35,7.9),Vector3(0,height+0.12,0),Color("#f4e7ca"))
+		var facade := _box(building,"Facade",Vector3(width,height,7.5),Vector3(0,height*0.5,0),tint)
+		facade.material_override = _surface_mat(tint, 0.86, 34.0)
+		var foundation := _box(building,"Foundation",Vector3(width+0.7,0.45,8),Vector3(0,0.22,0),Color("#777b78"))
+		foundation.material_override = _surface_mat(Color("#777b78"), 0.96, 64.0)
+		var roof_lip := _box(building,"RoofLip",Vector3(width+0.45,0.35,7.9),Vector3(0,height+0.12,0),Color("#f4e7ca"))
+		roof_lip.material_override = _surface_mat(Color("#f4e7ca"), 0.9, 36.0)
 		var floors := maxi(2,int(height/2.1))
 		_add_facade_windows(building, width, height, floors)
 		_box(building,"StorefrontGlass",Vector3(width*0.62,2.1,0.12),Vector3(0,1.55,3.86),Color("#8ec5ce"))
