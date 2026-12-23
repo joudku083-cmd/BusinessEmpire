@@ -96,6 +96,27 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	var bounds_root := instance.get_node_or_null("City/WorldBounds") as Node3D
+	if bounds_root == null or bounds_root.get_child_count() != 4:
+		push_error("World bounds test failed: four perimeter walls are required.")
+		instance.queue_free()
+		quit(1)
+		return
+	for boundary_name in ["NorthBoundary", "SouthBoundary", "WestBoundary", "EastBoundary"]:
+		var boundary := bounds_root.get_node_or_null(boundary_name) as StaticBody3D
+		var boundary_shape := boundary.get_node_or_null("CollisionShape3D") as CollisionShape3D if boundary != null else null
+		if boundary_shape == null or not (boundary_shape.shape is BoxShape3D):
+			push_error("World bounds test failed: collision wall missing: " + boundary_name)
+			instance.queue_free()
+			quit(1)
+			return
+	var player := instance.get_node("CameraRig") as CharacterBody3D
+	player.call("travel_to", Vector3(500, 0.1, -500))
+	if absf(player.global_position.x) > 117.21 or absf(player.global_position.z) > 117.21:
+		push_error("World bounds test failed: travel_to allowed the player outside the playable area.")
+		instance.queue_free()
+		quit(1)
+		return
 	var city := instance.get_node("City") as Node3D
 	var road_meshes: Array[MeshInstance3D] = []
 	for child in city.get_children():
