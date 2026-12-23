@@ -124,6 +124,7 @@ func _run() -> void:
 	_assert_true(state.cash_cents == 0 and state.get_job_work_progress() > 0.49 and state.get_job_work_progress() < 0.51, "partial shift does not pay wages early")
 	state._process(state.JOB_WORK_DURATION_SECONDS * 0.5)
 	_assert_true(state.cash_cents == 4300 and not state.job_work_active and state.accepted_job_id.is_empty(), "completed timed shift pays wages exactly once")
+	_assert_true(state.advance_day(), "finish the day after a completed timed shift")
 	state.cash_cents = 1000000000
 	_assert_true(state.unlock_district("logistics"), "unlock logistics district for courier work")
 	_assert_true(state.accept_daily_job("courier"), "new daily job board is available next day in an unlocked district")
