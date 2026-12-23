@@ -2,7 +2,7 @@ name: Godot validation
 
 on:
   push:
-    branches: [ main, graphics-redesign ]
+    branches: [ main, graphics-redesign, city-layout-collision-fix ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
