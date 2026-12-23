@@ -32,7 +32,11 @@ var districts: Dictionary = {
 	"real_estate": {"name": "Real Estate", "unlocked": false, "cost": 250000000, "business_ids": ["hotel"]},
 	"technology": {"name": "Technology", "unlocked": false, "cost": 1200000000, "business_ids": ["software_company"]},
 	"financial": {"name": "Financial", "unlocked": false, "cost": 6000000000, "business_ids": ["investment_firm"]},
-	"rural": {"name": "Rural & Agriculture", "unlocked": false, "cost": 320000, "business_ids": []}
+	"rural": {"name": "Rural & Agriculture", "unlocked": false, "cost": 320000, "business_ids": []},
+	"residential": {"name": "Residential Suburbs", "unlocked": false, "cost": 480000, "business_ids": []},
+	"university": {"name": "University Quarter", "unlocked": false, "cost": 950000, "business_ids": []},
+	"entertainment": {"name": "Entertainment Quarter", "unlocked": false, "cost": 1450000, "business_ids": []},
+	"coastal": {"name": "Coastal District", "unlocked": false, "cost": 2100000, "business_ids": []}
 }
 
 var businesses: Dictionary = {
@@ -91,7 +95,11 @@ var property_market: Dictionary = {
 	"small_plot": {"name":"Small Building Plot","kind":"land","price":65000,"district":"commercial","owned":false,"stage":0,"rent":0,"company_id":""},
 	"corner_shop_unit": {"name":"Vacant Shop Unit","kind":"shop","price":95000,"district":"commercial","owned":false,"stage":0,"rent":0,"company_id":""},
 	"starter_home": {"name":"Small Apartment","kind":"home","price":125000,"district":"real_estate","owned":false,"stage":0,"rent":0,"company_id":""},
-	"orchard_farm": {"name":"Small Orchard Farm","kind":"farm","price":180000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""}
+	"orchard_farm": {"name":"Small Orchard Farm","kind":"farm","price":180000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""},
+	"residential_apartment": {"name":"Suburban Apartment","kind":"home","price":210000,"district":"residential","owned":false,"stage":0,"rent":0,"company_id":""},
+	"university_shop": {"name":"Campus Retail Unit","kind":"shop","price":165000,"district":"university","owned":false,"stage":0,"rent":0,"company_id":""},
+	"entertainment_venue": {"name":"Entertainment Venue","kind":"shop","price":390000,"district":"entertainment","owned":false,"stage":0,"rent":0,"company_id":""},
+	"coastal_plot": {"name":"Coastal Development Plot","kind":"land","price":275000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""}
 }
 var companies: Dictionary = {}
 var farm_assets: Dictionary = {}
