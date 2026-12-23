@@ -30,11 +30,17 @@ func _process(delta: float) -> void:
 			if car.position.z > 112.0:
 				car.position.z = -112.0
 
+var material_cache: Dictionary = {}
+
 func _material(color: Color, roughness: float = 0.82, metallic: float = 0.0) -> StandardMaterial3D:
+	var key := "%s|%.3f|%.3f" % [color.to_html(true), roughness, metallic]
+	if material_cache.has(key):
+		return material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
 	material.metallic = metallic
+	material_cache[key] = material
 	return material
 
 func _box(parent: Node, name: String, size: Vector3, position: Vector3, color: Color, roughness: float = 0.82) -> MeshInstance3D:
@@ -44,6 +50,7 @@ func _box(parent: Node, name: String, size: Vector3, position: Vector3, color: C
 	mesh.size = size
 	node.mesh = mesh
 	node.material_override = _material(color, roughness)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = position
 	parent.add_child(node)
 	return node
@@ -58,6 +65,7 @@ func _cylinder(parent: Node, name: String, radius: float, height: float, positio
 	mesh.radial_segments = 12
 	node.mesh = mesh
 	node.material_override = _material(color)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = position
 	parent.add_child(node)
 	return node
