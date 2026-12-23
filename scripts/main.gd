@@ -176,12 +176,12 @@ func _create_property_market_assets() -> void:
 		"small_plot":Vector3(-10,0,38),
 		"corner_shop_unit":Vector3(-26,0,38),
 		"starter_home":Vector3(70,0,40),
-		"orchard_farm":Vector3(105,0,82),
+		"orchard_farm":Vector3(105,0,95),
 		"residential_apartment":Vector3(-50,0,62),
 		"university_shop":Vector3(-48,0,-62),
 		"entertainment_venue":Vector3(72,0,-48),
 		"coastal_plot":Vector3(42,0,94),
-		"residential_villa":Vector3(-70,0,72),"industrial_warehouse":Vector3(-70,0,44),
+		"residential_villa":Vector3(-70,0,72),"industrial_warehouse":Vector3(-70,0,36),
 		"campus_cafe":Vector3(-70,0,-52),"coastal_guesthouse":Vector3(18,0,94),
 		"livestock_farm":Vector3(115,0,94)
 	}
