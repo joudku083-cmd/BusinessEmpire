@@ -287,6 +287,43 @@ func _refresh_property_asset(property_id: String) -> void:
 			var instance := source.duplicate() as StandardMaterial3D
 			visual.material_override = instance
 			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
+	_refresh_construction_visuals(body, item)
+
+func _add_construction_box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.88
+	mesh_instance.material_override = material
+	mesh_instance.position = at
+	parent.add_child(mesh_instance)
+
+func _refresh_construction_visuals(body: Node3D, item: Dictionary) -> void:
+	var old_visuals := body.get_node_or_null("ConstructionStageVisuals")
+	if old_visuals != null:
+		old_visuals.queue_free()
+	if str(item.get("kind","")) != "land" or int(item.get("stage",0)) <= 0:
+		return
+	var stage := int(item.stage)
+	var construction := Node3D.new()
+	construction.name = "ConstructionStageVisuals"
+	body.add_child(construction)
+	_add_construction_box(construction,"ConcreteFoundation",Vector3(7.5,0.42,7.5),Vector3(0,0.42,0),Color("#aaa99f"))
+	for corner_x in [-3.1,3.1]:
+		for corner_z in [-3.1,3.1]:
+			_add_construction_box(construction,"FoundationColumn_%s_%s"%[str(corner_x),str(corner_z)],Vector3(0.32,2.7,0.32),Vector3(corner_x,1.75,corner_z),Color("#b7b8b2"))
+	if stage >= 2:
+		_add_construction_box(construction,"GroundFloorWalls",Vector3(7.0,2.9,6.8),Vector3(0,3.35,0),Color("#c5bca9"))
+		_add_construction_box(construction,"GroundFloorFrontGlass",Vector3(4.2,1.6,0.1),Vector3(0,3.1,3.46),Color("#83b8c5"))
+		_add_construction_box(construction,"FirstFloorSlab",Vector3(7.6,0.3,7.4),Vector3(0,4.95,0),Color("#a5a69e"))
+	if stage >= 3:
+		_add_construction_box(construction,"UpperFloorWalls",Vector3(6.8,2.8,6.6),Vector3(0,6.5,0),Color("#d4c7b1"))
+		_add_construction_box(construction,"UpperFloorWindows",Vector3(4.4,1.15,0.1),Vector3(0,6.55,3.36),Color("#8fc2ce"))
+		_add_construction_box(construction,"CompletedRoof",Vector3(7.6,0.45,7.4),Vector3(0,8.0,0),Color("#5a6670"))
 
 func _refresh_farm_visuals(property_id: String) -> void:
 	var existing := city_root.get_node_or_null("FarmOwnedVisuals_" + property_id)
