@@ -1009,6 +1009,8 @@ func _purchase_property(property_id: String) -> void:
 	var success := GameState.purchase_property(property_id)
 	if success:
 		_refresh_property_asset(property_id)
+		if str(GameState.property_market[property_id].kind) == "farm":
+			_refresh_farm_visuals(property_id)
 	_show_notice(_t("تم شراء العقار","Property purchased") if success else _t("تعذر شراء العقار","Could not purchase property"))
 
 func _sell_property(property_id: String) -> void:
@@ -1018,6 +1020,8 @@ func _sell_property(property_id: String) -> void:
 	var success := GameState.sell_property(property_id)
 	if success:
 		_refresh_property_asset(property_id)
+		if str(GameState.property_market[property_id].kind) == "farm":
+			_refresh_farm_visuals(property_id)
 	_show_notice(_t("تم بيع العقار","Property sold") if success else _t("تعذر بيع العقار","Could not sell property"))
 
 func _develop_property(property_id: String) -> void:
