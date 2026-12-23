@@ -250,6 +250,35 @@ func _run() -> void:
 	_assert_true(state.restock_company("company_1",100), "large supplier order is accepted while capacity remains")
 	_assert_true(not state.restock_company("company_1",20), "restocking cannot exceed the inventory capacity")
 
+
+	# Supplier market: priced offers, lead times, reserved capacity and persistent purchase orders.
+	state.reset_for_tests()
+	state.cash_cents = 1000000
+	state.property_market.small_plot.owned = true
+	state.property_market.small_plot.stage = 2
+	_assert_true(state.establish_company("small_plot","Supply Test Co","SUPPLY","retail"), "create company for supplier market tests")
+	var supply_company := "company_1"
+	var offers: Array[Dictionary] = state.get_supplier_offers(supply_company)
+	_assert_true(offers.size() == 3, "company receives three supplier offers")
+	_assert_true(int(offers[2].unit_price) < int(offers[1].unit_price) and int(offers[0].lead_days) < int(offers[1].lead_days), "supplier offers trade price against delivery speed")
+	var supply_cash_before: int = state.cash_cents
+	_assert_true(not state.place_supplier_order(supply_company,"bulk_supplier",20), "supplier minimum order quantity is enforced")
+	_assert_true(state.place_supplier_order(supply_company,"regional_supplier",20), "place a scheduled supplier order")
+	_assert_true(state.cash_cents < supply_cash_before, "supplier order payment is charged when order is placed")
+	_assert_true(state.get_company_pending_supply_units(supply_company) == 20, "pending supplier stock reserves inventory capacity")
+	_assert_true(not state.restock_company(supply_company,100), "manual restock cannot overbook stock reserved by supplier orders")
+	state.save_game()
+	var supply_save: Dictionary = state._read_save(state.SAVE_PATH)
+	state.supplier_orders.clear()
+	state._apply_save(supply_save)
+	_assert_true(state.get_company_pending_supply_units(supply_company) == 20, "pending supplier order survives save and reload")
+	_assert_true(state.advance_day(), "advance one day while supplier order is in transit")
+	_assert_true(int(state.get_company_operations(supply_company).inventory) == 4, "supplier order does not arrive before its lead time")
+	_assert_true(state.advance_day(), "advance to supplier delivery date")
+	_assert_true(int(state.get_company_operations(supply_company).inventory) == 24, "supplier order arrives on scheduled delivery day")
+	_assert_true(state.get_company_pending_supply_units(supply_company) == 0, "delivered order is removed from pending capacity")
+	_assert_true(str(state.supplier_orders[0].status) == "delivered", "supplier order status records successful delivery")
+
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
