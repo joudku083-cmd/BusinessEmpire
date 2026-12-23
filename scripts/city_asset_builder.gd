@@ -352,7 +352,7 @@ func _build_architecture_details(building: Node3D, id: String, width: float, hei
 		sconce_mat.emission = Color("#e8b967")
 		sconce_mat.emission_energy_multiplier = 0.65
 	for planter_side in [-1.0,1.0]:
-		var planter_x := planter_side*(width*0.36)
+		var planter_x: float = float(planter_side)*(width*0.36)
 		_box(building,"PlanterBase_%s"%str(planter_side),Vector3(1.35,0.42,0.72),Vector3(planter_x,0.42,5.25),Color("#8b7760"))
 		var shrub := MeshInstance3D.new()
 		shrub.name = "PlanterGreenery_%s"%str(planter_side)
