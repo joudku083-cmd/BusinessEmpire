@@ -88,13 +88,13 @@ func _build_roads(root: Node3D) -> void:
 	road_v.material_override = road_material
 	# Branch roads connect the new residential, campus, leisure and rural districts.
 	var branch_roads: Array = [
-		["RoadCommercialAccess",Vector3(6,0.12,10),Vector3(0,-0.04,9)],
-		["RoadRestaurantAccess",Vector3(6,0.12,10),Vector3(34,-0.04,9)],
-		["RoadIndustrialAccess",Vector3(6,0.12,10),Vector3(-36,-0.04,9)],
-		["RoadLogisticsAccess",Vector3(6,0.12,6),Vector3(-62,-0.04,7)],
-		["RoadRealEstateAccess",Vector3(6,0.12,6),Vector3(62,-0.04,7)],
-		["RoadTechnologyAccess",Vector3(6,0.12,36),Vector3(20,-0.04,22)],
-		["RoadFinancialAccess",Vector3(6,0.12,36),Vector3(20,-0.04,-22)],
+		["RoadCommercialAccess",Vector3(6,0.12,9.5),Vector3(0,-0.04,8.75)],
+		["RoadRestaurantAccess",Vector3(6,0.12,9.5),Vector3(34,-0.04,8.75)],
+		["RoadIndustrialAccess",Vector3(6,0.12,9.5),Vector3(-36,-0.04,8.75)],
+		["RoadLogisticsAccess",Vector3(6,0.12,5.5),Vector3(-62,-0.04,6.75)],
+		["RoadRealEstateAccess",Vector3(6,0.12,5.5),Vector3(62,-0.04,6.75)],
+		["RoadTechnologyAccess",Vector3(6,0.12,35.5),Vector3(20,-0.04,21.75)],
+		["RoadFinancialAccess",Vector3(6,0.12,35.5),Vector3(20,-0.04,-21.75)],
 		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
 		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
 		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
