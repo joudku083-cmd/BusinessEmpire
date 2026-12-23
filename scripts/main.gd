@@ -207,6 +207,28 @@ func _create_property_market_assets() -> void:
 		visual.position.y = dimensions.y * 0.5
 		property_body.add_child(visual)
 		if item.kind in ["shop","home"]:
+			var storefront := MeshInstance3D.new()
+			storefront.name = "PropertyFrontGlass"
+			var glass_mesh := BoxMesh.new()
+			glass_mesh.size = Vector3(4.6,1.55,0.12)
+			storefront.mesh = glass_mesh
+			var glass_material := StandardMaterial3D.new()
+			glass_material.albedo_color = Color("#83b8c5")
+			glass_material.metallic = 0.18
+			glass_material.roughness = 0.22
+			storefront.material_override = glass_material
+			storefront.position = Vector3(0,2.1,3.06)
+			property_body.add_child(storefront)
+			var entrance := MeshInstance3D.new()
+			entrance.name = "PropertyEntrance"
+			var entrance_mesh := BoxMesh.new()
+			entrance_mesh.size = Vector3(1.0,2.15,0.16)
+			entrance.mesh = entrance_mesh
+			var entrance_material := StandardMaterial3D.new()
+			entrance_material.albedo_color = Color("#4b4038")
+			entrance.material_override = entrance_material
+			entrance.position = Vector3(-2.55,1.35,3.08)
+			property_body.add_child(entrance)
 			var roof := MeshInstance3D.new()
 			roof.name = "PropertyRoof"
 			var roof_mesh := BoxMesh.new()
@@ -219,7 +241,7 @@ func _create_property_market_assets() -> void:
 			property_body.add_child(roof)
 		var sign := Label3D.new()
 		sign.name = "PropertySign"
-		sign.text = _t("للبيع","FOR SALE")
+		sign.text = _property_name(str(property_id)) + "\\n" + _t("للبيع","FOR SALE")
 		sign.font_size = 24
 		sign.outline_size = 5
 		sign.outline_modulate = Color("#243039")
@@ -249,7 +271,7 @@ func _refresh_property_asset(property_id: String) -> void:
 		if not company_id.is_empty() and GameState.companies.has(company_id):
 			sign.text = str(GameState.companies[company_id].brand).to_upper()
 		else:
-			sign.text = _t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE")
+			sign.text = _property_name(property_id) + "\\n" + (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
 	var build_visuals := body.get_node_or_null("ConstructionVisuals")
 	if build_visuals != null:
 		build_visuals.queue_free()
