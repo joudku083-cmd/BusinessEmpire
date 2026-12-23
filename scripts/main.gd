@@ -393,10 +393,40 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		crown.material_override = crown_material
 		crown.position.y = 2.0
 		tree.add_child(crown)
+	if property_id == "livestock_farm":
+		var barn := MeshInstance3D.new()
+		var barn_mesh := BoxMesh.new()
+		barn_mesh.size = Vector3(8,4.2,6)
+		barn.mesh = barn_mesh
+		var barn_material := StandardMaterial3D.new()
+		barn_material.albedo_color = Color("#9b6747")
+		barn.material_override = barn_material
+		barn.position = Vector3(3,2.1,4)
+		farm_root.add_child(barn)
+		var barn_roof := MeshInstance3D.new()
+		var barn_roof_mesh := BoxMesh.new()
+		barn_roof_mesh.size = Vector3(8.7,0.35,6.7)
+		barn_roof.mesh = barn_roof_mesh
+		var barn_roof_material := StandardMaterial3D.new()
+		barn_roof_material.albedo_color = Color("#554a42")
+		barn_roof.material_override = barn_roof_material
+		barn_roof.position = Vector3(3,4.35,4)
+		farm_root.add_child(barn_roof)
+		for fence_z in [19.0,34.0]:
+			var fence := MeshInstance3D.new()
+			var fence_mesh := BoxMesh.new()
+			fence_mesh.size = Vector3(19,0.18,0.18)
+			fence.mesh = fence_mesh
+			var fence_material := StandardMaterial3D.new()
+			fence_material.albedo_color = Color("#876548")
+			fence.material_override = fence_material
+			fence.position = Vector3(0,0.85,fence_z)
+			farm_root.add_child(fence)
 	var animal_specs := [
 		["chicken",mini(12,int(assets.get("chicken",0))),Color("#e5d7bd")],
 		["goat",mini(8,int(assets.get("goat",0))),Color("#b7aa91")],
-		["cow",mini(6,int(assets.get("cow",0))),Color("#e3e0d5")]
+		["cow",mini(6,int(assets.get("cow",0))),Color("#e3e0d5")],
+		["sheep",mini(8,int(assets.get("sheep",0))),Color("#e8e4d8")]
 	]
 	var animal_index := 0
 	for spec in animal_specs:
