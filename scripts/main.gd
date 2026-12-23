@@ -474,34 +474,45 @@ func _build_staff_tab() -> void:
 		var b: Dictionary = GameState.businesses[business_id]
 		if not b.owned:
 			continue
+		var card_content := VBoxContainer.new()
 		var title := Label.new()
 		title.text = _business_name(str(business_id)) + " • " + str(b.employees) + _t(" موظف", " employees")
-		business_panel.add_child(title)
+		title.add_theme_font_size_override("font_size", 17)
+		card_content.add_child(title)
 		var roster: Array = GameState.employees_by_business.get(business_id, [])
+		if roster.is_empty():
+			var empty_label := Label.new()
+			empty_label.text = _t("لا يوجد موظفون معينون حالياً", "No employees assigned yet")
+			empty_label.add_theme_color_override("font_color", Color("#aab7bb"))
+			card_content.add_child(empty_label)
 		for employee_index in range(roster.size()):
 			var current_role_id := str(roster[employee_index])
 			var current_role: Dictionary = GameState.employee_roles.get(current_role_id, {})
 			var employee_row := HBoxContainer.new()
 			var employee_label := Label.new()
 			employee_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			employee_label.text = _t("%s • راتب %s/د", "%s • Salary %s/min") % [_role_name(current_role_id), GameState.format_money(int(current_role.get("salary", 0)))]
+			employee_label.text = _role_name(current_role_id) + " • " + GameState.format_money(int(current_role.get("salary", 0))) + _t(" / دقيقة", " / min")
 			employee_row.add_child(employee_label)
 			var dismiss := Button.new()
 			dismiss.text = _t("إنهاء الخدمة", "Dismiss")
 			dismiss.pressed.connect(_fire_employee.bind(business_id, employee_index))
 			employee_row.add_child(dismiss)
-			business_panel.add_child(employee_row)
+			card_content.add_child(employee_row)
+		var hiring_title := Label.new()
+		hiring_title.text = _t("إضافة إلى الفريق", "Expand the team")
+		hiring_title.add_theme_color_override("font_color", Color("#d9bd88"))
+		card_content.add_child(hiring_title)
 		for role_id in GameState.employee_roles:
 			var role: Dictionary = GameState.employee_roles[role_id]
 			var hire := Button.new()
 			hire.text = _t("تعيين ", "Hire ") + _role_name(str(role_id)) + " • " + GameState.format_money(int(role.hire_cost))
 			hire.pressed.connect(_hire_employee.bind(business_id, role_id))
-			business_panel.add_child(hire)
+			card_content.add_child(hire)
 		if not b.manager:
 			var manager := Button.new()
 			manager.text = _t("تعيين مدير • ", "Hire manager • ") + GameState.format_money(180000)
 			manager.pressed.connect(_hire_manager.bind(business_id))
-			business_panel.add_child(manager)
+			card_content.add_child(manager)
 		else:
 			var manager_row := HBoxContainer.new()
 			var manager_label := Label.new()
@@ -512,37 +523,66 @@ func _build_staff_tab() -> void:
 			dismiss_manager.text = _t("إنهاء التعاقد", "Terminate contract")
 			dismiss_manager.pressed.connect(_fire_manager.bind(business_id))
 			manager_row.add_child(dismiss_manager)
-			business_panel.add_child(manager_row)
-		_add_separator()
+			card_content.add_child(manager_row)
+		_add_management_card(card_content)
 
 func _build_investment_tab() -> void:
 	_add_panel_title(_t("محفظة الاستثمارات", "Investment Portfolio"))
 	for investment_id in GameState.investments:
 		var item: Dictionary = GameState.investments[investment_id]
+		var card_content := VBoxContainer.new()
+		var heading := HBoxContainer.new()
 		var label := Label.new()
-		label.text = _investment_name(str(investment_id)) + " • " + str(item.shares) + _t(" حصة", " shares")
-		business_panel.add_child(label)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.text = _investment_name(str(investment_id))
+		label.add_theme_font_size_override("font_size", 17)
+		heading.add_child(label)
+		var shares := Label.new()
+		shares.text = str(item.shares) + _t(" حصة", " shares")
+		shares.add_theme_color_override("font_color", Color("#d9bd88"))
+		heading.add_child(shares)
+		card_content.add_child(heading)
+		var price := Label.new()
+		price.text = _t("سعر الحصة الحالية: ", "Current share price: ") + GameState.format_money(int(item.price))
+		price.add_theme_color_override("font_color", Color("#aab7bb"))
+		card_content.add_child(price)
 		var buy := Button.new()
 		buy.text = _t("شراء حصة • ", "Buy share • ") + GameState.format_money(int(item.price))
 		buy.pressed.connect(_buy_share.bind(investment_id))
-		business_panel.add_child(buy)
-		_add_separator()
+		card_content.add_child(buy)
+		_add_management_card(card_content)
 
 func _build_mission_tab() -> void:
 	_add_panel_title(_t("المهام والمكافآت", "Missions & Rewards"))
 	for mission_id in GameState.missions:
 		var mission: Dictionary = GameState.missions[mission_id]
-		var label := Label.new()
 		var ready_to_claim := GameState._mission_condition(str(mission_id)) and not bool(mission.completed)
-		var progress_text := _t("جاهزة للاستلام", "Ready to claim") if ready_to_claim else (_t("مكتملة", "Completed") if mission.completed else _t("قيد التقدم", "In progress"))
-		label.text = _mission_title(str(mission_id)) + " • " + progress_text + "\n" + _mission_description(str(mission_id))
-		business_panel.add_child(label)
+		var card_content := VBoxContainer.new()
+		var heading := HBoxContainer.new()
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.text = _mission_title(str(mission_id))
+		label.add_theme_font_size_override("font_size", 17)
+		heading.add_child(label)
+		var progress := Label.new()
+		progress.text = _t("جاهزة", "Ready") if ready_to_claim else (_t("مكتملة", "Completed") if mission.completed else _t("قيد التقدم", "In progress"))
+		progress.add_theme_color_override("font_color", Color("#d9bd88") if ready_to_claim else (Color("#8fc49b") if mission.completed else Color("#aab7bb")))
+		heading.add_child(progress)
+		card_content.add_child(heading)
+		var description := Label.new()
+		description.text = _mission_description(str(mission_id))
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_content.add_child(description)
+		var reward := Label.new()
+		reward.text = _t("المكافأة: ", "Reward: ") + GameState.format_money(int(mission.reward))
+		reward.add_theme_color_override("font_color", Color("#d9bd88"))
+		card_content.add_child(reward)
 		var claim := Button.new()
-		claim.text = _t("استلام المكافأة • ", "Claim reward • ") + GameState.format_money(int(mission.reward)) if ready_to_claim else (_t("تم استلامها", "Claimed") if mission.completed else _t("لم تكتمل المتطلبات", "Requirements not met"))
+		claim.text = _t("استلام المكافأة", "Claim reward") if ready_to_claim else (_t("تم استلامها", "Claimed") if mission.completed else _t("لم تكتمل المتطلبات", "Requirements not met"))
 		claim.disabled = not ready_to_claim
 		claim.pressed.connect(_claim_mission.bind(mission_id))
-		business_panel.add_child(claim)
-		_add_separator()
+		card_content.add_child(claim)
+		_add_management_card(card_content)
 
 func _add_panel_title(value: String) -> void:
 	var title := Label.new()
