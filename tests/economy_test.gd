@@ -123,6 +123,12 @@ func _run() -> void:
 	_assert_true(not state.start_daily_job_work("shop_assistant"), "cannot start the same shift twice")
 	_assert_true(state.perform_daily_job_action("shop_assistant"), "first interactive task is accepted")
 	_assert_true(state.cash_cents == 0 and state.get_job_work_progress() == 0.5, "partial task progress does not pay wages early")
+	state.save_game()
+	var saved_shift: Dictionary = state._read_save(state.SAVE_PATH)
+	state.job_work_active = false
+	state.job_work_actions_completed = 0
+	state._apply_save(saved_shift)
+	_assert_true(state.job_work_active and state.job_work_actions_completed == 1, "unfinished work shift resumes from saved task progress")
 	_assert_true(state.perform_daily_job_action("shop_assistant"), "final interactive task completes the shift")
 	_assert_true(state.cash_cents == 4300 and not state.job_work_active and state.accepted_job_id.is_empty(), "completed interactive shift pays wages exactly once")
 	_assert_true(not state.perform_daily_job_action("shop_assistant"), "completed shift cannot be paid or progressed twice")
