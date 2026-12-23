@@ -300,7 +300,7 @@ func advance_day() -> bool:
 	for company_id in companies:
 		var daily_result: Dictionary = _simulate_company_day(str(company_id))
 		company_revenue += int(daily_result.get("revenue",0))
-		company_expenses += get_company_expenses_per_day(str(company_id))
+		company_expenses += get_company_fixed_expenses_per_day(str(company_id)) + int(daily_result.get("cogs",0))
 	var farm_revenue := 0
 	var farm_expenses := 0
 	for farm_id in farm_assets:
@@ -576,7 +576,7 @@ func get_company_payroll_per_day(company_id: String) -> int:
 		total += int(profile.get("daily_salary",company_roles.get(role_id,{}).get("daily_salary",0)))
 	return total
 
-func get_company_expenses_per_day(company_id: String) -> int:
+func get_company_fixed_expenses_per_day(company_id: String) -> int:
 	if not companies.has(company_id):
 		return 0
 	var company: Dictionary = companies[company_id]
@@ -584,7 +584,11 @@ func get_company_expenses_per_day(company_id: String) -> int:
 	for role_id in company_staff.get(company_id,[]):
 		reduction += float(company_roles.get(str(role_id),{}).get("expense_reduction",0.0))
 	var base := int(round(float(company.get("expenses_per_day",0)) * float(company.get("level",1)) * (1.0 - minf(reduction,0.4))))
-	return base + get_company_payroll_per_day(company_id) + get_company_cost_of_goods_per_day(company_id)
+	return base + get_company_payroll_per_day(company_id)
+
+
+func get_company_expenses_per_day(company_id: String) -> int:
+	return get_company_fixed_expenses_per_day(company_id) + get_company_cost_of_goods_per_day(company_id)
 
 func get_company_profit_per_day(company_id: String) -> int:
 	return get_company_revenue_per_day(company_id) - get_company_expenses_per_day(company_id)
