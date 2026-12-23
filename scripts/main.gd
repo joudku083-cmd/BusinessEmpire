@@ -119,12 +119,6 @@ func _create_camera() -> void:
 	camera_rig = CAMERA_SCRIPT.new() as CharacterBody3D
 	camera_rig.name = "CameraRig"
 	camera_rig.position = Vector3(0, 0.1, 10)
-	var first_person_camera := Camera3D.new()
-	first_person_camera.name = "Camera3D"
-	first_person_camera.position = Vector3(0,1.62,0)
-	first_person_camera.fov = 78.0
-	first_person_camera.current = true
-	camera_rig.add_child(first_person_camera)
 	add_child(camera_rig)
 	if camera_rig.has_signal("interact_requested"):
 		camera_rig.connect("interact_requested", _interact_with_target)
