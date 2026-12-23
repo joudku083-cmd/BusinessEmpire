@@ -108,6 +108,45 @@ func _build_districts(root: Node3D, state: Node) -> void:
 		for i in range(3):
 			var h := 4.0+float((i*7+id.length()*3)%9)
 			_box(root,"Backdrop_%s_%d"%[id,i],Vector3(5.5,h,5.5),origin+Vector3(float(i-1)*10,h*0.5,-9),tint.lightened(0.2) if unlocked else Color("#62676a"))
+		if unlocked:
+			_build_district_landmarks(root,id,origin,tint)
+			
+func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: Color) -> void:
+	match id:
+		"commercial":
+			_box(root,"CommercialPlaza",Vector3(9,0.28,5),origin+Vector3(0,0.35,5),Color("#d8cdb5"))
+			for i in range(3):
+				_box(root,"CommercialCanopy_%d"%i,Vector3(2.5,0.22,1.1),origin+Vector3(-3.2+float(i)*3.2,2.4,5.2),tint.lightened(0.25))
+		"restaurants":
+			_box(root,"DiningTerrace",Vector3(12,0.25,5),origin+Vector3(0,0.38,5),Color("#b9a58b"))
+			for i in range(4):
+				var table_x := -4.5+float(i)*3.0
+				_cyl(root,"DiningTable_%d"%i,0.72,0.14,origin+Vector3(table_x,1.05,5),Color("#eadcc1"))
+				_cyl(root,"DiningUmbrellaPole_%d"%i,0.08,1.8,origin+Vector3(table_x,1.9,5),Color("#66574b"))
+				_cyl(root,"DiningUmbrella_%d"%i,1.25,0.12,origin+Vector3(table_x,2.85,5),tint.lightened(0.2))
+		"industrial":
+			for i in range(3):
+				_cyl(root,"IndustrialTank_%d"%i,1.7,4.8,origin+Vector3(-4.5+float(i)*4.5,2.6,4),Color("#9da8a2"))
+				_cyl(root,"IndustrialTankTop_%d"%i,1.72,0.18,origin+Vector3(-4.5+float(i)*4.5,5.05,4),tint)
+		"logistics":
+			_box(root,"LogisticsWarehouse",Vector3(15,5.5,8),origin+Vector3(0,2.9,2),Color("#8d9996"))
+			for i in range(3):
+				_box(root,"WarehouseDoor_%d"%i,Vector3(3.2,3.2,0.18),origin+Vector3(-4.5+float(i)*4.5,1.8,6.1),Color("#52666a"))
+		"real_estate":
+			for i in range(3):
+				var h := 7.0+float(i%2)*3.0
+				_box(root,"ResidentialBlock_%d"%i,Vector3(5.2,h,5.2),origin+Vector3(-6.0+float(i)*6.0,h*0.5,2),Color("#d4c8b3"))
+				for floor_index in range(3):
+					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,4.65),Color("#83b7c1"))
+		"technology":
+			_box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(0,7.6,1),Color("#607e9c"))
+			for floor_index in range(6):
+				_box(root,"TechnologyLightBand_%d"%floor_index,Vector3(7.15,0.12,7.15),origin+Vector3(0,2.2+float(floor_index)*2.1,1),Color("#9bd5df"))
+		"financial":
+			_box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
+			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(0,18.7,1),Color("#ead7aa"))
+			for floor_index in range(7):
+				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(0,2.0+float(floor_index)*2.3,1),Color("#d9c49b"))
 
 func _build_lamps(root: Node3D) -> void:
 	for i in range(8):
