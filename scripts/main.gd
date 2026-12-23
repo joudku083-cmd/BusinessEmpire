@@ -406,7 +406,7 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		var barn_material := StandardMaterial3D.new()
 		barn_material.albedo_color = Color("#9b6747")
 		barn.material_override = barn_material
-		barn.position = Vector3(0,2.1,8)
+		barn.position = Vector3(-6,2.1,8)
 		farm_root.add_child(barn)
 		var barn_roof := MeshInstance3D.new()
 		var barn_roof_mesh := BoxMesh.new()
@@ -415,7 +415,7 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		var barn_roof_material := StandardMaterial3D.new()
 		barn_roof_material.albedo_color = Color("#554a42")
 		barn_roof.material_override = barn_roof_material
-		barn_roof.position = Vector3(0,4.35,8)
+		barn_roof.position = Vector3(-6,4.35,8)
 		farm_root.add_child(barn_roof)
 		for fence_z in [8.0,20.0]:
 			var fence := MeshInstance3D.new()
@@ -1400,7 +1400,7 @@ func _claim_mission(id: String) -> void:
 func _travel_to_district(id: String) -> void:
 	var positions := {
 		"commercial":Vector3(-20,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-70,0,28),
-		"logistics":Vector3(-70,0,-24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,102),
+		"logistics":Vector3(-70,0,-24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,100),
 		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
 		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
