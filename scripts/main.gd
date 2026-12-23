@@ -25,6 +25,7 @@ var active_tab := "businesses"
 var notice_label: Label
 var notice_panel: PanelContainer
 var language_button: Button
+var tab_buttons: Dictionary = {}
 var hud_root: Control
 var city_root: Node3D
 
@@ -260,6 +261,7 @@ func _create_hud() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 7)
 	tab_scroll.add_child(tabs)
+	tab_buttons.clear()
 	var tab_ids := ["businesses", "districts", "staff", "investments", "missions"]
 	var tab_labels := [_t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions")]
 	for i in range(tab_ids.size()):
@@ -267,8 +269,11 @@ func _create_hud() -> void:
 		button.name = "Tab_" + tab_ids[i]
 		button.text = tab_labels[i]
 		button.custom_minimum_size = Vector2(112, 46)
+		button.toggle_mode = true
+		button.button_pressed = tab_ids[i] == active_tab
 		button.pressed.connect(_open_tab.bind(tab_ids[i]))
 		tabs.add_child(button)
+		tab_buttons[tab_ids[i]] = button
 
 	var panel := PanelContainer.new()
 	panel.name = "ManagementPanel"
@@ -384,6 +389,9 @@ func _t(arabic: String, english: String) -> String:
 
 func _open_tab(tab_name: String) -> void:
 	active_tab = tab_name
+	for tab_id in tab_buttons:
+		var tab_button: Button = tab_buttons[tab_id]
+		tab_button.button_pressed = str(tab_id) == active_tab
 	_refresh_ui()
 
 func _refresh_ui() -> void:
