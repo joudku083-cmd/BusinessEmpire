@@ -278,7 +278,12 @@ func _build_lamps(root: Node3D) -> void:
 		var x := -70.0+float(i)*20.0
 		var post := _cyl(root,"LampPost_%d"%i,0.11,5,Vector3(x,2.5,8),Color("#59636a"))
 		post.material_override = _surface_mat(Color("#59636a"), 0.62, 52.0)
-		_box(root,"LampHead_%d"%i,Vector3(0.9,0.18,0.38),Vector3(x,5,8),Color("#f5d994"))
+		var lamp_head := _box(root,"LampHead_%d"%i,Vector3(0.9,0.18,0.38),Vector3(x,5,8),Color("#f5d994"))
+		var lamp_material := (lamp_head.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		lamp_head.material_override = lamp_material
+		lamp_material.emission_enabled = true
+		lamp_material.emission = Color("#ffd98a")
+		lamp_material.emission_energy_multiplier = 1.15
 		var bench := _box(root,"BenchSeat_%d"%i,Vector3(2,0.18,0.65),Vector3(x,0.75,11),Color("#8b6445"))
 		bench.material_override = _surface_mat(Color("#8b6445"), 0.78, 28.0)
 
