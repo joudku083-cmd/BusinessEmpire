@@ -279,8 +279,8 @@ func _create_hud() -> void:
 	tabs.add_theme_constant_override("separation", 7)
 	tab_scroll.add_child(tabs)
 	tab_buttons.clear()
-	var tab_ids := ["businesses", "districts", "staff", "investments", "missions"]
-	var tab_labels := [_t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions")]
+	var tab_ids := ["jobs", "properties", "businesses", "districts", "staff", "companies", "farms", "investments", "missions"]
+	var tab_labels := [_t("العمل اليومي", "Daily Work"), _t("العقارات", "Properties"), _t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الشركات", "Companies"), _t("المزارع", "Farms"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions")]
 	for i in range(tab_ids.size()):
 		var button := Button.new()
 		button.name = "Tab_" + tab_ids[i]
@@ -439,11 +439,219 @@ func _refresh_ui() -> void:
 		business_panel.remove_child(child)
 		child.queue_free()
 	match active_tab:
+		"jobs": _build_job_tab()
+		"properties": _build_property_tab()
 		"businesses": _build_business_tab()
 		"districts": _build_district_tab()
 		"staff": _build_staff_tab()
+		"companies": _build_company_tab()
+		"farms": _build_farm_tab()
 		"investments": _build_investment_tab()
 		"missions": _build_mission_tab()
+
+
+func _build_job_tab() -> void:
+	_add_panel_title(_t("بداية الحياة المهنية","Your Working Life"))
+	var summary := Label.new()
+	summary.text = _t("اليوم %d • صافي الثروة %s • مصاريف المعيشة اليومية %s • الطاقة %d%%","Day %d • Net worth %s • Daily living costs %s • Energy %d%%") % [
+		GameState.day_number, GameState.format_money(GameState.get_net_worth_cents()),
+		GameState.format_money(GameState.DAILY_LIVING_COST_CENTS), GameState.player_energy
+	]
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(summary)
+	if GameState.accepted_job_id.is_empty():
+		var intro := Label.new()
+		intro.text = _t("ابدأ دون رأس مال. اختر عملاً متاحاً، اذهب إلى موقع صاحب العمل، ثم اضغط زر USE عند الوصول لاستلام أجرك.","Start with no capital. Accept a listed job, walk to the employer, then press USE nearby to collect your wage.")
+		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		business_panel.add_child(intro)
+	else:
+		var active_job: Dictionary = GameState.daily_jobs.get(GameState.accepted_job_id, {})
+		var active_label := Label.new()
+		active_label.text = _t("العمل الحالي: %s — %s. اذهب إلى الموقع واضغط USE.","Active job: %s — %s. Reach the workplace and press USE.") % [str(active_job.get("title","")),str(active_job.get("employer",""))]
+		active_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		active_label.add_theme_color_override("font_color", Color("#e3c58f"))
+		business_panel.add_child(active_label)
+	for job_id in GameState.daily_jobs:
+		var job: Dictionary = GameState.daily_jobs[job_id]
+		var card := VBoxContainer.new()
+		var title := Label.new()
+		title.text = str(job.title) + " • " + str(job.employer)
+		title.add_theme_font_size_override("font_size", 17)
+		card.add_child(title)
+		var detail := Label.new()
+		detail.text = _t("الأجر: %s • المدة التقديرية: %d دقائق","Wage: %s • Estimated duration: %d minutes") % [GameState.format_money(int(job.wage)),int(job.duration_minutes)]
+		card.add_child(detail)
+		var action := Button.new()
+		if bool(job.get("completed", false)):
+			action.text = _t("تم إنجاز العمل اليوم","Completed today")
+			action.disabled = true
+		elif str(job_id) == GameState.accepted_job_id:
+			action.text = _t("اذهب إلى موقع العمل ثم اضغط USE","Go to workplace, then press USE")
+			action.pressed.connect(_interact_with_target)
+		elif not GameState.accepted_job_id.is_empty() or GameState.daily_job_completed:
+			action.text = _t("غير متاح اليوم","Unavailable today")
+			action.disabled = true
+		else:
+			action.text = _t("قبول العمل","Accept job")
+			action.pressed.connect(_accept_daily_job.bind(str(job_id)))
+		card.add_child(action)
+		_add_management_card(card)
+	var end_day := Button.new()
+	end_day.text = _t("إنهاء اليوم واحتساب المصاريف","End day and settle living costs")
+	end_day.pressed.connect(_end_day)
+	business_panel.add_child(end_day)
+
+func _build_property_tab() -> void:
+	_add_panel_title(_t("سوق الأراضي والعقارات","Land & Property Market"))
+	for property_id in GameState.property_market:
+		var item: Dictionary = GameState.property_market[property_id]
+		var card := VBoxContainer.new()
+		var heading := Label.new()
+		heading.text = _property_name(str(property_id)) + " • " + _t("السعر ","Price ") + GameState.format_money(int(item.price))
+		heading.add_theme_font_size_override("font_size", 17)
+		card.add_child(heading)
+		var detail := Label.new()
+		var kind_name := _t("أرض","Land") if item.kind == "land" else (_t("متجر","Shop") if item.kind == "shop" else (_t("منزل","Home") if item.kind == "home" else _t("مزرعة","Farm")))
+		detail.text = kind_name + " • " + (_t("مملوك","Owned") if item.owned else _t("معروض للبيع","For sale"))
+		if item.kind == "land":
+			detail.text += _t(" • مرحلة البناء %d/3"," • Construction stage %d/3") % int(item.stage)
+		if int(item.rent) > 0:
+			detail.text += _t(" • الإيجار اليومي "," • Daily rent ") + GameState.format_money(int(item.rent))
+		card.add_child(detail)
+		if not bool(item.owned):
+			var buy := Button.new()
+			buy.text = _t("شراء العقار","Purchase property")
+			buy.disabled = not GameState.is_district_unlocked(str(item.district)) or GameState.cash_cents < int(item.price)
+			buy.pressed.connect(_purchase_property.bind(str(property_id)))
+			card.add_child(buy)
+		else:
+			if item.kind == "land" and int(item.stage) < 3:
+				var build := Button.new()
+				build.text = _t("تنفيذ مرحلة البناء التالية","Build next construction stage")
+				build.pressed.connect(_develop_property.bind(str(property_id)))
+				card.add_child(build)
+			if int(item.rent) == 0 and item.kind != "land":
+				var rent := Button.new()
+				rent.text = _t("عرض العقار للإيجار","List property for rent")
+				rent.pressed.connect(_set_property_rent.bind(str(property_id)))
+				card.add_child(rent)
+			if str(item.company_id).is_empty() and item.kind in ["land","shop"]:
+				var company_name := LineEdit.new()
+				company_name.placeholder_text = _t("اسم الشركة","Company name")
+				card.add_child(company_name)
+				var brand_name := LineEdit.new()
+				brand_name.placeholder_text = _t("اسم العلامة التجارية","Brand name")
+				card.add_child(brand_name)
+				var create := Button.new()
+				create.text = _t("تأسيس شركة في هذا العقار","Establish company here")
+				create.pressed.connect(_establish_company.bind(str(property_id),company_name,brand_name))
+				card.add_child(create)
+			if str(item.company_id).is_empty():
+				var sell := Button.new()
+				sell.text = _t("عرض العقار للبيع","Sell property")
+				sell.pressed.connect(_sell_property.bind(str(property_id)))
+				card.add_child(sell)
+		_add_management_card(card)
+
+func _build_company_tab() -> void:
+	_add_panel_title(_t("الشركات والعلامات التجارية","Companies & Brands"))
+	if GameState.companies.is_empty():
+		var empty := Label.new()
+		empty.text = _t("لا تملك شركات بعد. اشترِ متجراً أو أرضاً وابدأ بتأسيس شركتك.","No companies yet. Buy a shop or plot and establish your first company.")
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		business_panel.add_child(empty)
+	for company_id in GameState.companies:
+		var company: Dictionary = GameState.companies[company_id]
+		var card := VBoxContainer.new()
+		var heading := Label.new()
+		heading.text = str(company.name) + "  •  " + str(company.brand)
+		heading.add_theme_font_size_override("font_size", 18)
+		card.add_child(heading)
+		var detail := Label.new()
+		detail.text = _t("النشاط: %s • الموظفون: %d","Activity: %s • Employees: %d") % [str(company.activity),int(company.employees)]
+		card.add_child(detail)
+		var hire := Button.new()
+		hire.text = _t("توظيف موظف • ","Hire employee • ") + GameState.format_money(3500)
+		hire.pressed.connect(_hire_company_employee.bind(str(company_id)))
+		card.add_child(hire)
+		_add_management_card(card)
+
+func _build_farm_tab() -> void:
+	_add_panel_title(_t("إدارة المزارع","Farm Management"))
+	var found_farm := false
+	for property_id in GameState.property_market:
+		var property: Dictionary = GameState.property_market[property_id]
+		if property.kind != "farm" or not property.owned:
+			continue
+		found_farm = true
+		var assets: Dictionary = GameState.farm_assets.get(property_id,{})
+		var card := VBoxContainer.new()
+		var heading := Label.new()
+		heading.text = _property_name(str(property_id))
+		heading.add_theme_font_size_override("font_size", 17)
+		card.add_child(heading)
+		var inventory := Label.new()
+		inventory.text = _t("أشجار الزيتون: %d • الدجاج: %d • الماعز: %d • الأبقار: %d","Olive trees: %d • Chickens: %d • Goats: %d • Cows: %d") % [
+			int(assets.get("olive_tree",0)),int(assets.get("chicken",0)),int(assets.get("goat",0)),int(assets.get("cow",0))
+		]
+		card.add_child(inventory)
+		var trees := Button.new()
+		trees.text = _t("شراء شجرة زيتون","Buy olive tree")
+		trees.pressed.connect(_buy_farm_asset.bind(str(property_id),"olive_tree"))
+		card.add_child(trees)
+		var chickens := Button.new()
+		chickens.text = _t("شراء 3 دجاجات","Buy 3 chickens")
+		chickens.pressed.connect(_buy_farm_asset.bind(str(property_id),"chicken",3))
+		card.add_child(chickens)
+		var goat := Button.new()
+		goat.text = _t("شراء ماعز","Buy goat")
+		goat.pressed.connect(_buy_farm_asset.bind(str(property_id),"goat"))
+		card.add_child(goat)
+		var cow := Button.new()
+		cow.text = _t("شراء بقرة","Buy cow")
+		cow.pressed.connect(_buy_farm_asset.bind(str(property_id),"cow"))
+		card.add_child(cow)
+		_add_management_card(card)
+	if not found_farm:
+		var empty := Label.new()
+		empty.text = _t("لا تملك مزرعة بعد. افتح حي الريف واشترِ مزرعة من سوق العقارات.","No farm owned. Unlock the rural district and purchase a farm from the property market.")
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		business_panel.add_child(empty)
+
+func _accept_daily_job(job_id: String) -> void:
+	_show_notice(_t("تم قبول العمل. اذهب إلى موقعه واضغط USE.","Job accepted. Go to the workplace and press USE.") if GameState.accept_daily_job(job_id) else _t("لا يمكن قبول هذا العمل الآن","Cannot accept this job now"))
+
+func _end_day() -> void:
+	_show_notice(_t("بدأ يوم جديد وتم احتساب المصاريف","New day started and living costs settled") if GameState.advance_day() else _t("أنهِ العمل الحالي أولاً","Complete or leave your current job first"))
+
+func _purchase_property(property_id: String) -> void:
+	_show_notice(_t("تم شراء العقار","Property purchased") if GameState.purchase_property(property_id) else _t("تعذر شراء العقار","Could not purchase property"))
+
+func _sell_property(property_id: String) -> void:
+	_show_notice(_t("تم بيع العقار","Property sold") if GameState.sell_property(property_id) else _t("تعذر بيع العقار","Could not sell property"))
+
+func _develop_property(property_id: String) -> void:
+	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if GameState.develop_land(property_id) else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
+
+func _set_property_rent(property_id: String) -> void:
+	_show_notice(_t("تم عرض العقار للإيجار","Property listed for rent") if GameState.set_property_rent(property_id,1500) else _t("تعذر عرض العقار للإيجار","Could not list property for rent"))
+
+func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit) -> void:
+	_show_notice(_t("تم تأسيس الشركة","Company established") if GameState.establish_company(property_id,company_name.text,brand_name.text,"retail") else _t("أدخل اسم الشركة والعلامة وتأكد من ملكية العقار","Enter a company and brand name and verify property ownership"))
+
+func _hire_company_employee(company_id: String) -> void:
+	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id) else _t("الرصيد غير كافٍ","Insufficient funds"))
+
+func _buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> void:
+	_show_notice(_t("تم شراء مستلزمات المزرعة","Farm asset purchased") if GameState.buy_farm_asset(property_id,asset_type,quantity) else _t("الرصيد غير كافٍ أو المزرعة غير مملوكة","Insufficient funds or farm not owned"))
+
+func _property_name(property_id: String) -> String:
+	return {
+		"small_plot":_t("قطعة أرض صغيرة","Small Building Plot"),
+		"corner_shop_unit":_t("متجر شاغر","Vacant Shop Unit"),
+		"starter_home":_t("شقة سكنية صغيرة","Small Apartment"),
+		"orchard_farm":_t("مزرعة بستان","Small Orchard Farm")
+	}.get(property_id,property_id)
 
 func _build_business_tab() -> void:
 	_add_panel_title(_t("محفظة الأعمال", "Business Portfolio"))
