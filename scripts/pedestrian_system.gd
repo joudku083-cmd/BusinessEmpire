@@ -6,6 +6,7 @@ var destinations: Array[Vector3] = []
 var speeds: Array[float] = []
 var walking_parts: Array[Dictionary] = []
 var pause_remaining: Array[float] = []
+var active_population_count: int = 18
 
 func _ready() -> void:
 	randomize()
@@ -120,7 +121,7 @@ func _ready() -> void:
 		_set_next_destination(index)
 
 func _process(delta: float) -> void:
-	for index in range(pedestrians.size()):
+	for index in range(mini(pedestrians.size(),active_population_count)):
 		var person := pedestrians[index]
 		if pause_remaining[index] > 0.0:
 			pause_remaining[index] = maxf(0.0, pause_remaining[index] - delta)
