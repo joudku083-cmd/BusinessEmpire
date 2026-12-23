@@ -5,6 +5,7 @@ var pedestrians: Array[Node3D] = []
 var destinations: Array[Vector3] = []
 var speeds: Array[float] = []
 var walking_parts: Array[Dictionary] = []
+var pause_remaining: Array[float] = []
 
 func _ready() -> void:
 	randomize()
@@ -109,24 +110,32 @@ func _ready() -> void:
 		pedestrians.append(person)
 		walking_parts.append({"left_arm":left_arm,"right_arm":right_arm,"left_leg":left_leg,"right_leg":right_leg})
 		speeds.append(randf_range(0.85, 1.35))
+		pause_remaining.append(randf_range(0.0, 1.8))
 		_set_next_destination(index)
 
 func _process(delta: float) -> void:
 	for index in range(pedestrians.size()):
 		var person := pedestrians[index]
+		if pause_remaining[index] > 0.0:
+			pause_remaining[index] = maxf(0.0, pause_remaining[index] - delta)
+			_set_gait(index, 0.0)
+			continue
 		var destination: Vector3 = person.get_meta("destination", person.position)
 		var flat_target := Vector3(destination.x, person.position.y, destination.z)
 		var offset := flat_target - person.position
 		if offset.length() < 0.55:
 			_set_next_destination(index)
+			# Residents occasionally pause at a sidewalk waypoint as if checking a shopfront or waiting.
+			pause_remaining[index] = randf_range(0.65, 2.4) if randf() < 0.42 else randf_range(0.08, 0.35)
 			_set_gait(index,0.0)
 			continue
 		var direction := offset.normalized()
 		person.position += direction * speeds[index] * delta
 		if direction.length_squared() > 0.01:
 			person.rotation.y = atan2(-direction.x, -direction.z)
-		var gait := sin(float(Time.get_ticks_msec()) * 0.006 + float(index) * 1.7) * 0.48
+		var gait := sin(float(Time.get_ticks_msec()) * 0.007 + float(index) * 1.7) * 0.48
 		_set_gait(index,gait)
+		person.position.y = 0.12 + absf(gait) * 0.025
 
 func _set_gait(index: int, amount: float) -> void:
 	if index < 0 or index >= walking_parts.size():
