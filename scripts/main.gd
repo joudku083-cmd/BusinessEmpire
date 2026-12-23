@@ -22,7 +22,7 @@ var status_label: Label
 var stats_label: Label
 var business_panel: VBoxContainer
 var selected_business_id := "corner_store"
-var active_tab := "businesses"
+var active_tab := "jobs"
 var notice_label: Label
 var notice_panel: PanelContainer
 var language_button: Button
@@ -36,6 +36,7 @@ func _ready() -> void:
 	_create_camera()
 	_create_districts()
 	_create_business_buildings()
+	_create_property_market_assets()
 	_create_city_life()
 	_create_hud()
 	GameState.state_changed.connect(_refresh_ui)
@@ -167,6 +168,78 @@ func _create_district(id: String, title: String, origin: Vector3, tint: Color) -
 		block.material_override = block_mat
 		block.position = origin + Vector3(float(i - 1) * 10.0,height * 0.5,-8)
 		city_root.add_child(block)
+
+func _create_property_market_assets() -> void:
+	var positions := {
+		"small_plot":Vector3(20,0,-13),
+		"corner_shop_unit":Vector3(-26,0,2),
+		"starter_home":Vector3(88,0,2),
+		"orchard_farm":Vector3(105,0,82)
+	}
+	for property_id in positions:
+		var property_body := StaticBody3D.new()
+		property_body.name = "Property_" + str(property_id)
+		property_body.set_meta("property_id",str(property_id))
+		property_body.input_ray_pickable = true
+		property_body.position = positions[property_id]
+		city_root.add_child(property_body)
+		var item: Dictionary = GameState.property_market[property_id]
+		var color := Color("#829b70") if item.kind == "land" or item.kind == "farm" else Color("#b29b7a")
+		var dimensions := Vector3(8,0.22,8) if item.kind == "land" or item.kind == "farm" else Vector3(7,4.2,6)
+		var visual := MeshInstance3D.new()
+		visual.name = "PropertyVisual"
+		var mesh := BoxMesh.new()
+		mesh.size = dimensions
+		visual.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.9
+		visual.material_override = material
+		visual.position.y = dimensions.y * 0.5
+		property_body.add_child(visual)
+		if item.kind in ["shop","home"]:
+			var roof := MeshInstance3D.new()
+			roof.name = "PropertyRoof"
+			var roof_mesh := BoxMesh.new()
+			roof_mesh.size = Vector3(7.5,0.35,6.5)
+			roof.mesh = roof_mesh
+			roof.position.y = 4.45
+			var roof_material := StandardMaterial3D.new()
+			roof_material.albedo_color = Color("#594b42")
+			roof.material_override = roof_material
+			property_body.add_child(roof)
+		var sign := Label3D.new()
+		sign.name = "PropertySign"
+		sign.text = _t("للبيع","FOR SALE")
+		sign.font_size = 24
+		sign.outline_size = 5
+		sign.outline_modulate = Color("#243039")
+		sign.position = Vector3(0,5.2,0)
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.modulate = Color("#fff0cc")
+		property_body.add_child(sign)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(8,5.5,8)
+		collision.shape = shape
+		collision.position.y = 2.7
+		property_body.add_child(collision)
+
+func _refresh_property_asset(property_id: String) -> void:
+	var body := city_root.get_node_or_null("Property_" + property_id) as StaticBody3D
+	if body == null or not GameState.property_market.has(property_id):
+		return
+	var item: Dictionary = GameState.property_market[property_id]
+	var sign := body.get_node_or_null("PropertySign") as Label3D
+	if sign != null:
+		sign.text = _t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE")
+	var visual := body.get_node_or_null("PropertyVisual") as MeshInstance3D
+	if visual != null:
+		var source := visual.material_override as StandardMaterial3D
+		if source != null:
+			var instance := source.duplicate() as StandardMaterial3D
+			visual.material_override = instance
+			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
 
 func _create_city_life() -> void:
 	var city_life := Node3D.new()
@@ -625,10 +698,16 @@ func _end_day() -> void:
 	_show_notice(_t("بدأ يوم جديد وتم احتساب المصاريف","New day started and living costs settled") if GameState.advance_day() else _t("أنهِ العمل الحالي أولاً","Complete or leave your current job first"))
 
 func _purchase_property(property_id: String) -> void:
-	_show_notice(_t("تم شراء العقار","Property purchased") if GameState.purchase_property(property_id) else _t("تعذر شراء العقار","Could not purchase property"))
+	var success := GameState.purchase_property(property_id)
+	if success:
+		_refresh_property_asset(property_id)
+	_show_notice(_t("تم شراء العقار","Property purchased") if success else _t("تعذر شراء العقار","Could not purchase property"))
 
 func _sell_property(property_id: String) -> void:
-	_show_notice(_t("تم بيع العقار","Property sold") if GameState.sell_property(property_id) else _t("تعذر بيع العقار","Could not sell property"))
+	var success := GameState.sell_property(property_id)
+	if success:
+		_refresh_property_asset(property_id)
+	_show_notice(_t("تم بيع العقار","Property sold") if success else _t("تعذر بيع العقار","Could not sell property"))
 
 func _develop_property(property_id: String) -> void:
 	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if GameState.develop_land(property_id) else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
@@ -999,6 +1078,13 @@ func _interact_with_target() -> void:
 	if hit.is_empty():
 		return
 	var collider: Object = hit.get("collider")
+	if collider is Node and collider.has_meta("property_id"):
+		_open_tab("properties")
+		var menu := hud_root.get_node_or_null("ManagementPanel") as Control
+		if menu != null:
+			menu.visible = true
+		status_label.text = _t("عقار معروض للبيع","Property listed for sale")
+		return
 	if collider is Node and collider.has_meta("business_id"):
 		var id := str(collider.get_meta("business_id"))
 		selected_business_id = id
@@ -1038,7 +1124,7 @@ func _district_name(id: String) -> String:
 	return {
 		"commercial":_t("الحي التجاري","Commercial District"), "restaurants":_t("حي المطاعم والترفيه","Dining & Leisure"), "industrial":_t("الحي الصناعي","Industrial District"),
 		"logistics":_t("حي الخدمات اللوجستية","Logistics District"), "real_estate":_t("حي العقارات","Real Estate District"), "technology":_t("حي التقنية","Technology District"),
-		"financial":_t("الحي المالي","Financial District")
+		"financial":_t("الحي المالي","Financial District"), "rural":_t("الريف والمزارع","Rural & Farms")
 	}.get(id, id)
 
 func _role_name(id: String) -> String:
