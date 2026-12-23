@@ -122,7 +122,11 @@ func _build_districts(root: Node3D, state: Node) -> void:
 		["real_estate","العقارات" if state.language == "ar" else "REAL ESTATE",Vector3(78,0,0),Color("#c7a96d")],
 		["technology","التقنية" if state.language == "ar" else "TECHNOLOGY",Vector3(0,0,54),Color("#779bc7")],
 		["financial","الحي المالي" if state.language == "ar" else "FINANCIAL DISTRICT",Vector3(0,0,-54),Color("#b49a65")],
-		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,82),Color("#78965e")]
+		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,82),Color("#78965e")],
+		["residential","الضواحي السكنية" if state.language == "ar" else "RESIDENTIAL SUBURBS",Vector3(-84,0,84),Color("#c1a58c")],
+		["university","الحي الجامعي" if state.language == "ar" else "UNIVERSITY QUARTER",Vector3(-84,0,-84),Color("#8d9db4")],
+		["entertainment","حي الترفيه" if state.language == "ar" else "ENTERTAINMENT QUARTER",Vector3(84,0,-84),Color("#b77c91")],
+		["coastal","الواجهة البحرية" if state.language == "ar" else "COASTAL DISTRICT",Vector3(0,0,105),Color("#6e9fa8")]
 	]
 	for spec in specs:
 		var id := str(spec[0])
@@ -182,6 +186,27 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(0,1.8,5.1),Color("#493b32"))
 			for row in range(4):
 				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
+		"residential":
+			for building_index in range(3):
+				var tower_height := 8.0 + float(building_index % 2) * 4.0
+				_box(root,"SuburbApartment_%d"%building_index,Vector3(5.5,tower_height,6),origin+Vector3(-7.0+float(building_index)*7.0,tower_height*0.5,2),Color("#d5c6b1"))
+				for floor_index in range(3):
+					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,5.08),Color("#86b9c5"))
+		"university":
+			_box(root,"UniversityHall",Vector3(16,6.5,10),origin+Vector3(0,3.35,1),Color("#c6b99e"))
+			_box(root,"UniversityEntrance",Vector3(5,3.4,0.3),origin+Vector3(0,1.8,6.2),Color("#526f80"))
+			for column_index in range(4):
+				_cyl(root,"UniversityColumn_%d"%column_index,0.28,4.2,origin+Vector3(-5.4+float(column_index)*3.6,2.2,6.45),Color("#e9dfc9"))
+		"entertainment":
+			_box(root,"EntertainmentTheatre",Vector3(15,7,8),origin+Vector3(0,3.6,1),Color("#604d5b"))
+			_box(root,"TheatreMarquee",Vector3(12,1.1,0.7),origin+Vector3(0,6.5,5.2),Color("#d5a35f"))
+			for bulb_index in range(7):
+				_cyl(root,"TheatreBulb_%d"%bulb_index,0.12,0.16,origin+Vector3(-5.0+float(bulb_index)*1.65,6.5,5.65),Color("#ffe3a2"))
+		"coastal":
+			_box(root,"CoastalPromenade",Vector3(25,0.3,5),origin+Vector3(0,0.35,5),Color("#d4c8ae"))
+			_box(root,"CoastalPier",Vector3(4,0.35,15),origin+Vector3(0,0.3,15),Color("#9a7958"))
+			for post_index in range(5):
+				_cyl(root,"CoastalPierPost_%d"%post_index,0.16,1.8,origin+Vector3(-1.6,0.9,9.0+float(post_index)*3.0),Color("#75583e"))
 		"financial":
 			_box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
 			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(0,18.7,1),Color("#ead7aa"))
