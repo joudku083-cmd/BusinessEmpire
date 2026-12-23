@@ -74,7 +74,10 @@ var mission_ready_notified: Dictionary = {}
 var _offline_elapsed: int = 0
 
 # Life-simulation progression: the player starts with no cash or owned assets.
-const DAILY_LIVING_COST_CENTS := 1800
+const DAILY_RENT_CENTS := 700
+const DAILY_FOOD_CENTS := 700
+const DAILY_TRANSPORT_CENTS := 400
+const DAILY_LIVING_COST_CENTS := DAILY_RENT_CENTS + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
 const STARTING_ENERGY := 100
 var player_name: String = "New Entrepreneur"
 var player_energy: int = STARTING_ENERGY
