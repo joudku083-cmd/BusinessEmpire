@@ -52,10 +52,14 @@ func _build_roads(root: Node3D) -> void:
 	road_h.material_override = road_material
 	var road_v := _box(root,"MainRoadV",Vector3(8,0.13,224),Vector3(0,-0.03,0),ROAD)
 	road_v.material_override = road_material
+	var horizontal_dashes: Array[Vector3] = []
+	var vertical_dashes: Array[Vector3] = []
 	for i in range(-10,11):
 		var d := float(i)*10.0
-		_box(root,"RoadDashH_%d"%i,Vector3(3,0.025,0.16),Vector3(d,0.035,0),Color("#f4df9a"))
-		_box(root,"RoadDashV_%d"%i,Vector3(0.16,0.025,3),Vector3(0,0.04,d),Color("#f4df9a"))
+		horizontal_dashes.append(Vector3(d,0.035,0))
+		vertical_dashes.append(Vector3(0,0.04,d))
+	_add_box_multimesh(root,"RoadDashH",Vector3(3,0.025,0.16),horizontal_dashes,Color("#f4df9a"))
+	_add_box_multimesh(root,"RoadDashV",Vector3(0.16,0.025,3),vertical_dashes,Color("#f4df9a"))
 	# Continuous pedestrian corridors replace the former disconnected pavement pads.
 	_box(root,"SidewalkNorth",Vector3(224,0.24,2.7),Vector3(0,0.08,7.55),Color("#c9c4b8"))
 	_box(root,"SidewalkSouth",Vector3(224,0.24,2.7),Vector3(0,0.08,-7.55),Color("#c9c4b8"))
@@ -70,15 +74,37 @@ func _build_roads(root: Node3D) -> void:
 	_box(root,"RoadEdgeSouth",Vector3(224,0.025,0.1),Vector3(0,0.04,-3.55),Color("#b9b8ad"))
 	_box(root,"RoadEdgeEast",Vector3(0.1,0.025,224),Vector3(3.55,0.04,0),Color("#b9b8ad"))
 	_box(root,"RoadEdgeWest",Vector3(0.1,0.025,224),Vector3(-3.55,0.04,0),Color("#b9b8ad"))
+	var north_bays: Array[Vector3] = []
+	var south_bays: Array[Vector3] = []
 	for bay in range(10):
 		var bx := -90.0+float(bay)*20.0
-		_box(root,"ParkingBayMark_%d"%bay,Vector3(0.12,0.025,2.0),Vector3(bx,0.045,9.25),Color("#e9e5d8"))
-		_box(root,"ParkingBayMarkSouth_%d"%bay,Vector3(0.12,0.025,2.0),Vector3(bx,0.045,-9.25),Color("#e9e5d8"))
+		north_bays.append(Vector3(bx,0.045,9.25))
+		south_bays.append(Vector3(bx,0.045,-9.25))
+	_add_box_multimesh(root,"ParkingBayMarksNorth",Vector3(0.12,0.025,2.0),north_bays,Color("#e9e5d8"))
+	_add_box_multimesh(root,"ParkingBayMarksSouth",Vector3(0.12,0.025,2.0),south_bays,Color("#e9e5d8"))
 	for x in [-82.0,-48.0,-18.0,18.0,48.0,82.0]:
 		_box(root,"PavementH_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,6.2),Color("#d7d0bc"))
 		_box(root,"PavementH2_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,-6.2),Color("#d7d0bc"))
 		_box(root,"PavementV_%d"%int(x),Vector3(2.2,0.22,25),Vector3(6.2,0.02,x),Color("#d7d0bc"))
 		_box(root,"PavementV2_%d"%int(x),Vector3(2.2,0.22,25),Vector3(-6.2,0.02,x),Color("#d7d0bc"))
+
+
+func _add_box_multimesh(root: Node3D, node_name: String, box_size: Vector3, positions: Array[Vector3], color: Color) -> void:
+	if positions.is_empty():
+		return
+	var box := BoxMesh.new()
+	box.size = box_size
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = box
+	instances.instance_count = positions.size()
+	for index in range(positions.size()):
+		instances.set_instance_transform(index, Transform3D(Basis.IDENTITY, positions[index]))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = node_name
+	batch.multimesh = instances
+	batch.material_override = _mat(color)
+	root.add_child(batch)
 
 func _build_districts(root: Node3D, state: Node) -> void:
 	var specs := [
