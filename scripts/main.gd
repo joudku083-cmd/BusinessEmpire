@@ -173,15 +173,15 @@ func _create_district(id: String, title: String, origin: Vector3, tint: Color) -
 
 func _create_property_market_assets() -> void:
 	var positions := {
-		"small_plot":Vector3(0,0,44),
-		"corner_shop_unit":Vector3(-10,0,42),
+		"small_plot":Vector3(12,0,43),
+		"corner_shop_unit":Vector3(-20,0,43),
 		"starter_home":Vector3(62,0,40),
 		"orchard_farm":Vector3(94,0,112),
 		"residential_apartment":Vector3(-44,0,62),
 		"university_shop":Vector3(-44,0,-62),
 		"entertainment_venue":Vector3(78,0,-62),
 		"coastal_plot":Vector3(42,0,94),
-		"residential_villa":Vector3(-76,0,62),"industrial_warehouse":Vector3(-48,0,42),
+		"residential_villa":Vector3(-72,0,72),"industrial_warehouse":Vector3(-48,0,42),
 		"campus_cafe":Vector3(-76,0,-62),"coastal_guesthouse":Vector3(18,0,94),
 		"livestock_farm":Vector3(115,0,94)
 	}
