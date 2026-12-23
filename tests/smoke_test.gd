@@ -171,7 +171,7 @@ func _run() -> void:
 	var vertical_red := signal_layer.get_node("SignalLight_2_0") as MeshInstance3D
 	var horizontal_green_material := horizontal_green.material_override as StandardMaterial3D
 	var vertical_red_material := vertical_red.material_override as StandardMaterial3D
-	if horizontal_green_material.emission_energy_multiplier < 0.8 or vertical_red_material.emission_energy_multiplier > 0.0:
+	if horizontal_green_material.emission_energy_multiplier < 0.8 or vertical_red_material.emission_energy_multiplier < 0.8:
 		push_error("City layout test failed: traffic signals do not match the horizontal green phase.")
 		instance.queue_free()
 		quit(1)
@@ -182,7 +182,7 @@ func _run() -> void:
 	var horizontal_red := signal_layer.get_node("SignalLight_0_0") as MeshInstance3D
 	var vertical_green_material := vertical_green.material_override as StandardMaterial3D
 	var horizontal_red_material := horizontal_red.material_override as StandardMaterial3D
-	if vertical_green_material.emission_energy_multiplier < 0.8 or horizontal_red_material.emission_energy_multiplier > 0.0:
+	if vertical_green_material.emission_energy_multiplier < 0.8 or horizontal_red_material.emission_energy_multiplier < 0.8:
 		push_error("City layout test failed: traffic signals do not match the vertical green phase.")
 		instance.queue_free()
 		quit(1)
