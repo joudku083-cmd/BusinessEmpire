@@ -48,10 +48,16 @@ func _create_lighting() -> void:
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color("#fff0d6")
-	sun.light_energy = 0.88
+	sun.light_energy = 1.02
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 115.0
-	sun.shadow_bias = 0.045
+	# Two cascades keep nearby buildings crisp without an excessive mobile GPU cost.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 105.0
+	sun.directional_shadow_blend_splits = true
+	sun.shadow_bias = 0.035
+	sun.shadow_normal_bias = 1.0
+	sun.shadow_opacity = 0.78
+	sun.shadow_blur = 1.15
 	add_child(sun)
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "CityEnvironment"
@@ -68,12 +74,12 @@ func _create_lighting() -> void:
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#aabecb")
-	environment.ambient_light_energy = 0.52
+	environment.ambient_light_energy = 0.64
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#b7c9ce")
-	environment.fog_density = 0.00125
-	environment.fog_sky_affect = 0.35
+	environment.fog_density = 0.0009
+	environment.fog_sky_affect = 0.28
 	environment.adjustment_enabled = true
 	environment.adjustment_contrast = 1.12
 	environment.adjustment_saturation = 1.03
