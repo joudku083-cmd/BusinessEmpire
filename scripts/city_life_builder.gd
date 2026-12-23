@@ -12,6 +12,7 @@ var traffic_speed: Array[float] = []
 var traffic_axis: Array[int] = []
 var traffic_velocity: Array[float] = []
 var traffic_clock := 0.0
+var signal_visuals: Array[Dictionary] = []
 
 func _ready() -> void:
 	_build_intersection()
@@ -23,6 +24,7 @@ func _process(delta: float) -> void:
 	traffic_clock = fposmod(traffic_clock + delta, 20.0)
 	var horizontal_green := traffic_clock < 8.0
 	var vertical_green := traffic_clock >= 10.0 and traffic_clock < 18.0
+	_update_signal_visuals()
 	for i in range(traffic_cars.size()):
 		var car := traffic_cars[i]
 		var axis := traffic_axis[i]
@@ -115,12 +117,16 @@ func _build_street_furniture() -> void:
 		var x: float = positions[i]
 		_build_lamp(Vector3(x, 0.0, 8.0), i)
 		_build_lamp(Vector3(x, 0.0, -8.0), i + 10)
-		if i % 2 == 0:
-			_build_bench(Vector3(x + 3.0, 0.0, 11.0), i)
-			_build_bin(Vector3(x - 3.0, 0.0, 10.5), i)
-	for i in range(4):
-		var x := -3.0 + float(i) * 2.0
-		_build_signal(Vector3(x, 0.0, 7.7), i)
+	var signal_specs := [
+		[Vector3(-8.6, 0.0, 8.6), 0],
+		[Vector3(8.6, 0.0, 8.6), 0],
+		[Vector3(-8.6, 0.0, -8.6), 1],
+		[Vector3(8.6, 0.0, -8.6), 1]
+	]
+	for i in range(signal_specs.size()):
+		var signal_position: Vector3 = signal_specs[i][0]
+		var signal_axis := int(signal_specs[i][1])
+		_build_signal(signal_position, i, signal_axis)
 
 func _build_lamp(at: Vector3, index: int) -> void:
 	_cylinder(self, "StreetLampPole_%d" % index, 0.075, 4.7, at + Vector3(0, 2.35, 0), METAL)
@@ -143,12 +149,35 @@ func _build_bin(at: Vector3, index: int) -> void:
 	_cylinder(self, "StreetBin_%d" % index, 0.32, 0.82, at + Vector3(0, 0.42, 0), Color("#596c69"))
 	_cylinder(self, "StreetBinLid_%d" % index, 0.34, 0.09, at + Vector3(0, 0.87, 0), METAL)
 
-func _build_signal(at: Vector3, index: int) -> void:
+func _build_signal(at: Vector3, index: int, axis: int) -> void:
 	_cylinder(self, "SignalPole_%d" % index, 0.055, 3.0, at + Vector3(0, 1.5, 0), METAL)
 	_box(self, "SignalHousing_%d" % index, Vector3(0.36, 0.88, 0.28), at + Vector3(0, 2.9, 0), Color("#30383b"))
+	var lights: Array[MeshInstance3D] = []
 	for j in range(3):
-		var light := _cylinder(self, "SignalLight_%d_%d" % [index, j], 0.095, 0.035, at + Vector3(0, 3.18 - float(j) * 0.27, 0.16), [Color("#d65e52"), Color("#e2bd62"), Color("#65a879")][j])
+		var base_color: Color = [Color("#d65e52"), Color("#e2bd62"), Color("#65a879")][j]
+		var light := _cylinder(self, "SignalLight_%d_%d" % [index, j], 0.095, 0.035, at + Vector3(0, 3.18 - float(j) * 0.27, 0.16), base_color)
 		light.rotation_degrees.x = 90
+		var material := (_material(base_color, 0.4)).duplicate() as StandardMaterial3D
+		material.emission_enabled = true
+		material.emission = base_color
+		material.emission_energy_multiplier = 0.0
+		light.material_override = material
+		lights.append(light)
+	signal_visuals.append({"axis": axis, "lights": lights})
+
+func _update_signal_visuals() -> void:
+	var horizontal_state := "green" if traffic_clock < 8.0 else ("amber" if traffic_clock < 10.0 else "red")
+	var vertical_state := "red" if traffic_clock < 10.0 else ("green" if traffic_clock < 18.0 else "amber")
+	for signal_data in signal_visuals:
+		var state := horizontal_state if int(signal_data.axis) == 0 else vertical_state
+		var lights: Array = signal_data.lights
+		for light_index in range(lights.size()):
+			var light := lights[light_index] as MeshInstance3D
+			var material := light.material_override as StandardMaterial3D
+			var active := (state == "red" and light_index == 0) or (state == "amber" and light_index == 1) or (state == "green" and light_index == 2)
+			var colors := [Color("#d65e52"), Color("#e2bd62"), Color("#65a879")]
+			material.albedo_color = colors[light_index] if active else colors[light_index].darkened(0.72)
+			material.emission_energy_multiplier = 0.85 if active else 0.0
 
 func _build_planters() -> void:
 	var spots := [Vector3(-18, 0, 14), Vector3(18, 0, 14), Vector3(-18, 0, -14), Vector3(18, 0, -14), Vector3(-94, 0, 20), Vector3(94, 0, 20)]

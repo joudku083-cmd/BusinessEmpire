@@ -117,15 +117,15 @@ func _ready() -> void:
 
 func _refresh_daily_jobs() -> void:
 	daily_jobs = {
-		"shop_assistant": {"title":"Shop assistant","employer":"Market Stores","district":"commercial","location":Vector3(-10,0,2),"wage":4300,"duration_minutes":3,"accepted":false,"completed":false},
-		"construction": {"title":"Construction labourer","employer":"Urban Works","district":"commercial","location":Vector3(20,0,-13),"wage":6100,"duration_minutes":5,"accepted":false,"completed":false},
-		"courier": {"title":"Food and parcel courier","employer":"City Delivery","district":"logistics","location":Vector3(-78,0,8),"wage":5200,"duration_minutes":4,"accepted":false,"completed":false},
-		"farmhand": {"title":"Farm hand","employer":"Green Valley Farm","district":"rural","location":Vector3(105,0,82),"wage":4800,"duration_minutes":4,"accepted":false,"completed":false},
-		"waiter": {"title":"Cafe and restaurant waiter","employer":"Central Hospitality","district":"restaurants","location":Vector3(24,0,2),"wage":5600,"duration_minutes":4,"accepted":false,"completed":false},
-		"warehouse": {"title":"Warehouse loader","employer":"North Logistics","district":"logistics","location":Vector3(-78,0,0),"wage":6500,"duration_minutes":5,"accepted":false,"completed":false},
-		"campus_assistant": {"title":"Campus assistant","employer":"City University","district":"university","location":Vector3(-84,0,-84),"wage":5900,"duration_minutes":4,"accepted":false,"completed":false},
-		"event_staff": {"title":"Event crew member","employer":"Grand Events","district":"entertainment","location":Vector3(84,0,-84),"wage":7200,"duration_minutes":5,"accepted":false,"completed":false},
-		"coastal_vendor": {"title":"Coastal market assistant","employer":"Harbour Market","district":"coastal","location":Vector3(0,0,105),"wage":6200,"duration_minutes":4,"accepted":false,"completed":false}
+		"shop_assistant": {"title":"Shop assistant","employer":"Market Stores","district":"commercial","location":Vector3(-26,0,28),"wage":4300,"duration_minutes":3,"accepted":false,"completed":false},
+		"construction": {"title":"Construction labourer","employer":"Urban Works","district":"commercial","location":Vector3(-10,0,28),"wage":6100,"duration_minutes":5,"accepted":false,"completed":false},
+		"courier": {"title":"Food and parcel courier","employer":"City Delivery","district":"logistics","location":Vector3(-70,0,-14),"wage":5200,"duration_minutes":4,"accepted":false,"completed":false},
+		"farmhand": {"title":"Farm hand","employer":"Green Valley Farm","district":"rural","location":Vector3(105,0,108),"wage":4800,"duration_minutes":4,"accepted":false,"completed":false},
+		"waiter": {"title":"Cafe and restaurant waiter","employer":"Central Hospitality","district":"restaurants","location":Vector3(24,0,28),"wage":5600,"duration_minutes":4,"accepted":false,"completed":false},
+		"warehouse": {"title":"Warehouse loader","employer":"North Logistics","district":"logistics","location":Vector3(-80,0,-24),"wage":6500,"duration_minutes":5,"accepted":false,"completed":false},
+		"campus_assistant": {"title":"Campus assistant","employer":"City University","district":"university","location":Vector3(-60,0,-52),"wage":5900,"duration_minutes":4,"accepted":false,"completed":false},
+		"event_staff": {"title":"Event crew member","employer":"Grand Events","district":"entertainment","location":Vector3(60,0,-53),"wage":7200,"duration_minutes":5,"accepted":false,"completed":false},
+		"coastal_vendor": {"title":"Coastal market assistant","employer":"Harbour Market","district":"coastal","location":Vector3(30,0,98),"wage":6200,"duration_minutes":4,"accepted":false,"completed":false}
 	}
 
 func accept_daily_job(job_id: String) -> bool:

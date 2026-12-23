@@ -5,15 +5,15 @@ const CITY_LIFE_SCRIPT = preload("res://scripts/city_life_builder.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian_system.gd")
 const CONCRETE_SHADER = preload("res://materials/stylized_concrete.gdshader")
 const BUSINESS_DATA := {
-	"corner_store": {"title":"متجر الحي","district":"commercial","position":Vector3(-10,0,2),"color":Color(0.30,0.57,0.78)},
-	"fashion_shop": {"title":"متجر الأزياء","district":"commercial","position":Vector3(10,0,2),"color":Color(0.58,0.34,0.68)},
-	"coffee_house": {"title":"مقهى المدينة","district":"restaurants","position":Vector3(24,0,2),"color":Color(0.82,0.48,0.24)},
-	"restaurant": {"title":"مطعم المدينة","district":"restaurants","position":Vector3(44,0,2),"color":Color(0.72,0.28,0.22)},
-	"factory": {"title":"مصنع الإنتاج","district":"industrial","position":Vector3(-44,0,2),"color":Color(0.48,0.62,0.43)},
-	"delivery_company": {"title":"شركة التوصيل","district":"logistics","position":Vector3(-78,0,2),"color":Color(0.34,0.60,0.60)},
-	"hotel": {"title":"الفندق الكبير","district":"real_estate","position":Vector3(78,0,2),"color":Color(0.70,0.62,0.40)},
-	"software_company": {"title":"شركة البرمجيات","district":"technology","position":Vector3(0,0,54),"color":Color(0.30,0.52,0.78)},
-	"investment_firm": {"title":"شركة الاستثمار","district":"financial","position":Vector3(0,0,-54),"color":Color(0.68,0.56,0.30)}
+	"corner_store": {"title":"متجر الحي","district":"commercial","position":Vector3(-26,0,20),"color":Color(0.30,0.57,0.78)},
+	"fashion_shop": {"title":"متجر الأزياء","district":"commercial","position":Vector3(-14,0,20),"color":Color(0.58,0.34,0.68)},
+	"coffee_house": {"title":"مقهى المدينة","district":"restaurants","position":Vector3(24,0,20),"color":Color(0.82,0.48,0.24)},
+	"restaurant": {"title":"مطعم المدينة","district":"restaurants","position":Vector3(44,0,20),"color":Color(0.72,0.28,0.22)},
+	"factory": {"title":"مصنع الإنتاج","district":"industrial","position":Vector3(-70,0,20),"color":Color(0.48,0.62,0.43)},
+	"delivery_company": {"title":"شركة التوصيل","district":"logistics","position":Vector3(-70,0,-24),"color":Color(0.34,0.60,0.60)},
+	"hotel": {"title":"الفندق الكبير","district":"real_estate","position":Vector3(70,0,24),"color":Color(0.70,0.62,0.40)},
+	"software_company": {"title":"شركة البرمجيات","district":"technology","position":Vector3(20,0,60),"color":Color(0.30,0.52,0.78)},
+	"investment_firm": {"title":"شركة الاستثمار","district":"financial","position":Vector3(20,0,-54),"color":Color(0.68,0.56,0.30)}
 }
 
 var camera_rig: Node3D
@@ -173,17 +173,17 @@ func _create_district(id: String, title: String, origin: Vector3, tint: Color) -
 
 func _create_property_market_assets() -> void:
 	var positions := {
-		"small_plot":Vector3(20,0,-13),
-		"corner_shop_unit":Vector3(-26,0,2),
-		"starter_home":Vector3(88,0,2),
-		"orchard_farm":Vector3(105,0,82),
-		"residential_apartment":Vector3(-96,0,92),
-		"university_shop":Vector3(-96,0,-92),
-		"entertainment_venue":Vector3(96,0,-92),
-		"coastal_plot":Vector3(14,0,116),
-		"residential_villa":Vector3(-70,0,92),"industrial_warehouse":Vector3(-44,0,20),
-		"campus_cafe":Vector3(-70,0,-92),"coastal_guesthouse":Vector3(-16,0,116),
-		"livestock_farm":Vector3(115,0,110)
+		"small_plot":Vector3(-10,0,38),
+		"corner_shop_unit":Vector3(-26,0,38),
+		"starter_home":Vector3(70,0,40),
+		"orchard_farm":Vector3(105,0,95),
+		"residential_apartment":Vector3(-50,0,62),
+		"university_shop":Vector3(-48,0,-62),
+		"entertainment_venue":Vector3(72,0,-48),
+		"coastal_plot":Vector3(42,0,94),
+		"residential_villa":Vector3(-70,0,72),"industrial_warehouse":Vector3(-70,0,36),
+		"campus_cafe":Vector3(-70,0,-52),"coastal_guesthouse":Vector3(18,0,94),
+		"livestock_farm":Vector3(115,0,94)
 	}
 	for property_id in positions:
 		var property_body := StaticBody3D.new()
@@ -363,14 +363,19 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		return
 	var farm_root := Node3D.new()
 	farm_root.name = "FarmOwnedVisuals_" + property_id
-	var farm_positions := {"orchard_farm":Vector3(105,0,82),"livestock_farm":Vector3(115,0,110)}
+	var farm_positions := {"orchard_farm":Vector3(105,0,82),"livestock_farm":Vector3(115,0,94)}
 	farm_root.position = farm_positions.get(property_id,Vector3(105,0,82))
 	city_root.add_child(farm_root)
 	var assets: Dictionary = GameState.farm_assets.get(property_id,{})
 	var tree_total := mini(24,int(assets.get("olive_tree",0))+int(assets.get("fruit_tree",0)))
 	for index in range(tree_total):
 		var tree := Node3D.new()
-		tree.position = Vector3(-10.0+float(index%6)*4.0,0,9.0+float(index/6)*4.2)
+		var tree_x := -10.0 + float(index % 6) * 4.0
+		var tree_z := 9.0 + float(index / 6) * 4.2
+		if property_id == "livestock_farm":
+			tree_x = -18.0 + float(index % 6) * 2.5
+			tree_z = 8.0 + float(index / 6) * 2.0
+		tree.position = Vector3(tree_x,0,tree_z)
 		farm_root.add_child(tree)
 		var trunk := MeshInstance3D.new()
 		var trunk_mesh := CylinderMesh.new()
@@ -401,7 +406,7 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		var barn_material := StandardMaterial3D.new()
 		barn_material.albedo_color = Color("#9b6747")
 		barn.material_override = barn_material
-		barn.position = Vector3(3,2.1,4)
+		barn.position = Vector3(-6,2.1,8)
 		farm_root.add_child(barn)
 		var barn_roof := MeshInstance3D.new()
 		var barn_roof_mesh := BoxMesh.new()
@@ -410,17 +415,17 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		var barn_roof_material := StandardMaterial3D.new()
 		barn_roof_material.albedo_color = Color("#554a42")
 		barn_roof.material_override = barn_roof_material
-		barn_roof.position = Vector3(3,4.35,4)
+		barn_roof.position = Vector3(-6,4.35,8)
 		farm_root.add_child(barn_roof)
-		for fence_z in [19.0,34.0]:
+		for fence_z in [8.0,20.0]:
 			var fence := MeshInstance3D.new()
 			var fence_mesh := BoxMesh.new()
-			fence_mesh.size = Vector3(19,0.18,0.18)
+			fence_mesh.size = Vector3(14,0.18,0.18)
 			fence.mesh = fence_mesh
 			var fence_material := StandardMaterial3D.new()
 			fence_material.albedo_color = Color("#876548")
 			fence.material_override = fence_material
-			fence.position = Vector3(0,0.85,fence_z)
+			fence.position = Vector3(-5,0.85,fence_z)
 			farm_root.add_child(fence)
 	var animal_specs := [
 		["chicken",mini(12,int(assets.get("chicken",0))),Color("#e5d7bd")],
@@ -432,7 +437,7 @@ func _refresh_farm_visuals(property_id: String) -> void:
 	for spec in animal_specs:
 		for animal_count in range(int(spec[1])):
 			var animal := Node3D.new()
-			animal.position = Vector3(-8.0+float(animal_index%6)*3.0,0,25.0+float(animal_index/6)*3.0)
+			animal.position = Vector3(-18.0+float(animal_index%6)*2.5,0,8.0+float(animal_index/6)*2.0)
 			farm_root.add_child(animal)
 			var body := MeshInstance3D.new()
 			var body_mesh := CapsuleMesh.new()
@@ -558,7 +563,7 @@ func _create_hud() -> void:
 	top.offset_top = 12
 	top.offset_bottom = 112 if get_viewport().get_visible_rect().size.x >= 720.0 else 150
 	root.add_child(top)
-	var header_layout := HBoxContainer.new()
+	var header_layout := BoxContainer.new()
 	header_layout.add_theme_constant_override("separation", 18)
 	if get_viewport().get_visible_rect().size.x < 720.0:
 		header_layout.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -719,7 +724,7 @@ func _apply_hud_layout() -> void:
 		top.offset_right = -12.0
 		top.offset_top = 8.0
 		top.offset_bottom = 150.0 if compact else 112.0
-		var header_layout := top.get_child(0) as HBoxContainer
+		var header_layout := top.get_child(0) as BoxContainer
 		if header_layout != null:
 			header_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			header_layout.vertical = compact
@@ -1394,10 +1399,10 @@ func _claim_mission(id: String) -> void:
 
 func _travel_to_district(id: String) -> void:
 	var positions := {
-		"commercial":Vector3(0,0,0),"restaurants":Vector3(34,0,0),"industrial":Vector3(-34,0,0),
-		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54),"rural":Vector3(105,0,82),
-		"residential":Vector3(-84,0,84),"university":Vector3(-84,0,-84),
-		"entertainment":Vector3(84,0,-84),"coastal":Vector3(0,0,105)
+		"commercial":Vector3(-20,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-70,0,28),
+		"logistics":Vector3(-70,0,-24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,100),
+		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
+		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
 	camera_rig.travel_to(positions.get(id,Vector3.ZERO) + Vector3(0,0,15))
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)

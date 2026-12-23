@@ -76,7 +76,6 @@ func _cyl(p: Node, n: String, r: float, h: float, at: Vector3, c: Color) -> Mesh
 func build_infrastructure(root: Node3D, state: Node) -> void:
 	_build_roads(root)
 	_build_districts(root, state)
-	_build_lamps(root)
 	_build_trees(root)
 	_build_cars(root)
 
@@ -90,14 +89,19 @@ func _build_roads(root: Node3D) -> void:
 	road_v.material_override = road_material
 	# Branch roads connect the new residential, campus, leisure and rural districts.
 	var branch_roads: Array = [
-		["RoadResidentialConnectorV",Vector3(6,0.12,84),Vector3(-84,-0.04,42)],
-		["RoadResidentialConnectorH",Vector3(84,0.12,6),Vector3(-42,-0.04,84)],
-		["RoadUniversityConnectorV",Vector3(6,0.12,84),Vector3(-84,-0.04,-42)],
-		["RoadUniversityConnectorH",Vector3(84,0.12,6),Vector3(-42,-0.04,-84)],
-		["RoadEntertainmentConnectorV",Vector3(6,0.12,84),Vector3(84,-0.04,-42)],
-		["RoadEntertainmentConnectorH",Vector3(84,0.12,6),Vector3(42,-0.04,-84)],
-		["RoadRuralConnectorV",Vector3(6,0.12,82),Vector3(105,-0.04,41)],
-		["RoadRuralConnectorH",Vector3(105,0.12,6),Vector3(52.5,-0.04,82)]
+		["RoadCommercialAccess",Vector3(6,0.12,9),Vector3(-20,-0.04,8.5)],
+		["RoadRestaurantAccess",Vector3(6,0.12,9),Vector3(34,-0.04,8.5)],
+		["RoadIndustrialAccess",Vector3(6,0.12,9),Vector3(-70,-0.04,8.5)],
+		["RoadLogisticsAccess",Vector3(6,0.12,5),Vector3(-70,-0.04,-6.5)],
+		["RoadRealEstateAccess",Vector3(6,0.12,5),Vector3(70,-0.04,6.5)],
+		["RoadTechnologyJunction",Vector3(8.5,0.12,4),Vector3(8.25,-0.04,6)],
+		["RoadTechnologyAccess",Vector3(6,0.12,37.5),Vector3(12.5,-0.04,26.25)],
+		["RoadFinancialJunction",Vector3(11.5,0.12,4),Vector3(9.75,-0.04,-6)],
+		["RoadFinancialAccess",Vector3(6,0.12,31.5),Vector3(12.5,-0.04,-23.25)],
+		["RoadResidentialConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,45)],
+		["RoadUniversityConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,-43)],
+		["RoadEntertainmentConnector",Vector3(39.5,0.12,3),Vector3(54.75,-0.04,-43)],
+		["RoadRuralConnector",Vector3(6,0.12,81),Vector3(110,-0.04,44.5)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -134,15 +138,10 @@ func _build_roads(root: Node3D) -> void:
 	var south_bays: Array[Vector3] = []
 	for bay in range(10):
 		var bx := -90.0+float(bay)*20.0
-		north_bays.append(Vector3(bx,0.045,9.25))
-		south_bays.append(Vector3(bx,0.045,-9.25))
+		north_bays.append(Vector3(bx,0.045,10.5))
+		south_bays.append(Vector3(bx,0.045,-10.5))
 	_add_box_multimesh(root,"ParkingBayMarksNorth",Vector3(0.12,0.025,2.0),north_bays,Color("#e9e5d8"))
 	_add_box_multimesh(root,"ParkingBayMarksSouth",Vector3(0.12,0.025,2.0),south_bays,Color("#e9e5d8"))
-	for x in [-82.0,-48.0,-18.0,18.0,48.0,82.0]:
-		_box(root,"PavementH_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,6.2),Color("#d7d0bc"))
-		_box(root,"PavementH2_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,-6.2),Color("#d7d0bc"))
-		_box(root,"PavementV_%d"%int(x),Vector3(2.2,0.22,25),Vector3(6.2,0.02,x),Color("#d7d0bc"))
-		_box(root,"PavementV2_%d"%int(x),Vector3(2.2,0.22,25),Vector3(-6.2,0.02,x),Color("#d7d0bc"))
 
 
 func _add_box_multimesh(root: Node3D, node_name: String, box_size: Vector3, positions: Array[Vector3], color: Color) -> void:
@@ -164,18 +163,18 @@ func _add_box_multimesh(root: Node3D, node_name: String, box_size: Vector3, posi
 
 func _build_districts(root: Node3D, state: Node) -> void:
 	var specs := [
-		["commercial","الحي التجاري" if state.language == "ar" else "COMMERCIAL DISTRICT",Vector3(0,0,0),Color("#5d9bb2")],
-		["restaurants","المطاعم والترفيه" if state.language == "ar" else "DINING & LEISURE",Vector3(34,0,0),Color("#d58b54")],
-		["industrial","الحي الصناعي" if state.language == "ar" else "INDUSTRIAL DISTRICT",Vector3(-34,0,0),Color("#82966b")],
-		["logistics","الخدمات اللوجستية" if state.language == "ar" else "LOGISTICS DISTRICT",Vector3(-78,0,0),Color("#5eaaa3")],
-		["real_estate","العقارات" if state.language == "ar" else "REAL ESTATE",Vector3(78,0,0),Color("#c7a96d")],
-		["technology","التقنية" if state.language == "ar" else "TECHNOLOGY",Vector3(0,0,54),Color("#779bc7")],
-		["financial","الحي المالي" if state.language == "ar" else "FINANCIAL DISTRICT",Vector3(0,0,-54),Color("#b49a65")],
-		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,82),Color("#78965e")],
-		["residential","الضواحي السكنية" if state.language == "ar" else "RESIDENTIAL SUBURBS",Vector3(-84,0,84),Color("#c1a58c")],
-		["university","الحي الجامعي" if state.language == "ar" else "UNIVERSITY QUARTER",Vector3(-84,0,-84),Color("#8d9db4")],
-		["entertainment","حي الترفيه" if state.language == "ar" else "ENTERTAINMENT QUARTER",Vector3(84,0,-84),Color("#b77c91")],
-		["coastal","الواجهة البحرية" if state.language == "ar" else "COASTAL DISTRICT",Vector3(0,0,105),Color("#6e9fa8")]
+		["commercial","الحي التجاري" if state.language == "ar" else "COMMERCIAL DISTRICT",Vector3(-20,0,28),Color("#5d9bb2")],
+		["restaurants","المطاعم والترفيه" if state.language == "ar" else "DINING & LEISURE",Vector3(34,0,28),Color("#d58b54")],
+		["industrial","الحي الصناعي" if state.language == "ar" else "INDUSTRIAL DISTRICT",Vector3(-70,0,28),Color("#82966b")],
+		["logistics","الخدمات اللوجستية" if state.language == "ar" else "LOGISTICS DISTRICT",Vector3(-70,0,-24),Color("#5eaaa3")],
+		["real_estate","العقارات" if state.language == "ar" else "REAL ESTATE",Vector3(70,0,24),Color("#c7a96d")],
+		["technology","التقنية" if state.language == "ar" else "TECHNOLOGY",Vector3(20,0,60),Color("#779bc7")],
+		["financial","الحي المالي" if state.language == "ar" else "FINANCIAL DISTRICT",Vector3(20,0,-54),Color("#b49a65")],
+		["rural","الريف والمزارع" if state.language == "ar" else "RURAL & FARMS",Vector3(105,0,100),Color("#78965e")],
+		["residential","الضواحي السكنية" if state.language == "ar" else "RESIDENTIAL SUBURBS",Vector3(-60,0,62),Color("#c1a58c")],
+		["university","الحي الجامعي" if state.language == "ar" else "UNIVERSITY QUARTER",Vector3(-60,0,-62),Color("#8d9db4")],
+		["entertainment","حي الترفيه" if state.language == "ar" else "ENTERTAINMENT QUARTER",Vector3(60,0,-62),Color("#b77c91")],
+		["coastal","الواجهة البحرية" if state.language == "ar" else "COASTAL DISTRICT",Vector3(30,0,98),Color("#6e9fa8")]
 	]
 	for spec in specs:
 		var id := str(spec[0])
@@ -195,9 +194,6 @@ func _build_districts(root: Node3D, state: Node) -> void:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.modulate = Color("#fff1d2")
 		root.add_child(sign)
-		for i in range(3):
-			var h := 4.0+float((i*7+id.length()*3)%9)
-			_box(root,"Backdrop_%s_%d"%[id,i],Vector3(5.5,h,5.5),origin+Vector3(float(i-1)*10,h*0.5,-9),tint.lightened(0.2) if unlocked else Color("#62676a"))
 		if unlocked:
 			_build_district_landmarks(root,id,origin,tint)
 			
@@ -219,35 +215,33 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 				_cyl(root,"IndustrialTank_%d"%i,1.7,4.8,origin+Vector3(-4.5+float(i)*4.5,2.6,4),Color("#9da8a2"))
 				_cyl(root,"IndustrialTankTop_%d"%i,1.72,0.18,origin+Vector3(-4.5+float(i)*4.5,5.05,4),tint)
 		"logistics":
-			var warehouse := _box(root,"LogisticsWarehouse",Vector3(15,5.5,8),origin+Vector3(0,2.9,2),Color("#8d9996"))
-			warehouse.material_override = _surface_mat(Color("#8d9996"), 0.88, 42.0)
-			for i in range(3):
-				_box(root,"WarehouseDoor_%d"%i,Vector3(3.2,3.2,0.18),origin+Vector3(-4.5+float(i)*4.5,1.8,6.1),Color("#52666a"))
+			var loading_apron := _box(root,"LogisticsLoadingApron",Vector3(12,0.18,3.5),origin+Vector3(0,0.12,10),Color("#aeb4ae"))
+			loading_apron.material_override = _surface_mat(Color("#aeb4ae"),0.92,44.0)
 		"real_estate":
 			for i in range(3):
 				var h := 7.0+float(i%2)*3.0
-				_box(root,"ResidentialBlock_%d"%i,Vector3(5.2,h,5.2),origin+Vector3(-6.0+float(i)*6.0,h*0.5,2),Color("#d4c8b3"))
+				_box(root,"ResidentialBlock_%d"%i,Vector3(5.2,h,5.2),origin+Vector3(-6.0+float(i)*6.0,h*0.5,8.5),Color("#d4c8b3"))
 				for floor_index in range(3):
-					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,4.65),Color("#83b7c1"))
+					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,11.15),Color("#83b7c1"))
 		"technology":
-			var technology_tower := _box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(0,7.6,1),Color("#607e9c"))
+			var technology_tower := _box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(9,7.6,8),Color("#607e9c"))
 			technology_tower.material_override = _surface_mat(Color("#607e9c"), 0.72, 38.0)
 			for floor_index in range(6):
-				_box(root,"TechnologyLightBand_%d"%floor_index,Vector3(7.15,0.12,7.15),origin+Vector3(0,2.2+float(floor_index)*2.1,1),Color("#9bd5df"))
+				_box(root,"TechnologyLightBand_%d"%floor_index,Vector3(7.15,0.12,7.15),origin+Vector3(9,2.2+float(floor_index)*2.1,8),Color("#9bd5df"))
 		"rural":
-			var barn := _box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(0,2.7,1),Color("#9b7856"))
+			var barn := _box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(-17,2.7,3),Color("#9b7856"))
 			barn.material_override = _surface_mat(Color("#9b7856"), 0.9, 32.0)
-			var barn_roof := _box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(0,5.55,1),Color("#654b3e"))
+			var barn_roof := _box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(-17,5.55,3),Color("#654b3e"))
 			barn_roof.material_override = _surface_mat(Color("#654b3e"), 0.94, 40.0)
-			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(0,1.8,5.1),Color("#493b32"))
+			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(-17,1.8,7.1),Color("#493b32"))
 			for row in range(4):
-				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
+				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(-22,0.12,10.0+float(row)*2.1),Color("#786a4c"))
 		"residential":
 			for building_index in range(3):
 				var tower_height := 8.0 + float(building_index % 2) * 4.0
-				_box(root,"SuburbApartment_%d"%building_index,Vector3(5.5,tower_height,6),origin+Vector3(-7.0+float(building_index)*7.0,tower_height*0.5,2),Color("#d5c6b1"))
+				_box(root,"SuburbApartment_%d"%building_index,Vector3(5.5,tower_height,6),origin+Vector3(-7.0+float(building_index)*7.0,tower_height*0.5,-9),Color("#d5c6b1"))
 				for floor_index in range(3):
-					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,5.08),Color("#86b9c5"))
+					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,-5.08),Color("#86b9c5"))
 		"university":
 			var university_hall := _box(root,"UniversityHall",Vector3(16,6.5,10),origin+Vector3(0,3.35,1),Color("#c6b99e"))
 			university_hall.material_override = _surface_mat(Color("#c6b99e"), 0.88, 36.0)
@@ -262,16 +256,16 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 				_cyl(root,"TheatreBulb_%d"%bulb_index,0.12,0.16,origin+Vector3(-5.0+float(bulb_index)*1.65,6.5,5.65),Color("#ffe3a2"))
 		"coastal":
 			_box(root,"CoastalPromenade",Vector3(25,0.3,5),origin+Vector3(0,0.35,5),Color("#d4c8ae"))
-			var pier := _box(root,"CoastalPier",Vector3(4,0.35,15),origin+Vector3(0,0.3,15),Color("#9a7958"))
+			var pier := _box(root,"CoastalPier",Vector3(4,0.35,13),origin+Vector3(0,0.3,12),Color("#9a7958"))
 			pier.material_override = _surface_mat(Color("#9a7958"), 0.86, 24.0)
 			for post_index in range(5):
-				_cyl(root,"CoastalPierPost_%d"%post_index,0.16,1.8,origin+Vector3(-1.6,0.9,9.0+float(post_index)*3.0),Color("#75583e"))
+				_cyl(root,"CoastalPierPost_%d"%post_index,0.16,1.8,origin+Vector3(-1.6,0.9,7.0+float(post_index)*2.5),Color("#75583e"))
 		"financial":
-			var financial_tower := _box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
+			var financial_tower := _box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(11,9.1,8),Color("#9b8968"))
 			financial_tower.material_override = _surface_mat(Color("#9b8968"), 0.78, 36.0)
-			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(0,18.7,1),Color("#ead7aa"))
+			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(11,18.7,8),Color("#ead7aa"))
 			for floor_index in range(7):
-				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(0,2.0+float(floor_index)*2.3,1),Color("#d9c49b"))
+				_box(root,"FinancialFloorBand_%d"%floor_index,Vector3(9.2,0.1,8.2),origin+Vector3(11,2.0+float(floor_index)*2.3,8),Color("#d9c49b"))
 
 func _build_lamps(root: Node3D) -> void:
 	for i in range(8):
@@ -288,7 +282,7 @@ func _build_lamps(root: Node3D) -> void:
 		bench.material_override = _surface_mat(Color("#8b6445"), 0.78, 28.0)
 
 func _build_trees(root: Node3D) -> void:
-	var positions := [Vector3(-92,0,15),Vector3(-62,0,15),Vector3(-28,0,15),Vector3(28,0,15),Vector3(62,0,15),Vector3(92,0,15),Vector3(-92,0,-15),Vector3(-62,0,-15),Vector3(28,0,-15),Vector3(62,0,-15),Vector3(92,0,-15)]
+	var positions := [Vector3(-92,0,12.5),Vector3(-62,0,12.5),Vector3(-28,0,12.5),Vector3(28,0,12.5),Vector3(62,0,12.5),Vector3(92,0,12.5),Vector3(-92,0,-12.5),Vector3(-62,0,-12.5),Vector3(28,0,-12.5),Vector3(62,0,-12.5),Vector3(92,0,-12.5)]
 	var canopy_transforms: Array[Transform3D] = []
 	for i in range(positions.size()):
 		var p: Vector3 = positions[i]
@@ -321,7 +315,7 @@ func _build_trees(root: Node3D) -> void:
 	root.add_child(canopy_node)
 
 func _build_cars(root: Node3D) -> void:
-	var specs := [[Vector3(-23,0.15,2.1),Color("#d96d59"),0.0],[Vector3(18,0.15,-2.1),Color("#e6e1d4"),180.0],[Vector3(57,0.15,2.1),Color("#5d87a8"),0.0],[Vector3(-58,0.15,-2.1),Color("#d5ad55"),180.0]]
+	var specs := [[Vector3(-80,0.15,10.5),Color("#d96d59"),0.0],[Vector3(-40,0.15,10.5),Color("#e6e1d4"),0.0],[Vector3(40,0.15,-10.5),Color("#5d87a8"),180.0],[Vector3(80,0.15,-10.5),Color("#d5ad55"),180.0]]
 	for i in range(specs.size()):
 		var s: Array = specs[i]
 		var car := Node3D.new()
