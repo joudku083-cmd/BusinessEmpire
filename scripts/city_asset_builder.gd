@@ -512,6 +512,18 @@ func _add_facade_windows(building: Node3D, width: float, height: float, floors: 
 	sill_instances.transform_format = MultiMesh.TRANSFORM_3D
 	sill_instances.mesh = sill_mesh
 	sill_instances.instance_count = floors * 3
+	var vertical_frame_mesh := BoxMesh.new()
+	vertical_frame_mesh.size = Vector3(0.09,1.08,0.13)
+	var vertical_frame_instances := MultiMesh.new()
+	vertical_frame_instances.transform_format = MultiMesh.TRANSFORM_3D
+	vertical_frame_instances.mesh = vertical_frame_mesh
+	vertical_frame_instances.instance_count = floors * 6
+	var horizontal_frame_mesh := BoxMesh.new()
+	horizontal_frame_mesh.size = Vector3(1.72,0.09,0.13)
+	var horizontal_frame_instances := MultiMesh.new()
+	horizontal_frame_instances.transform_format = MultiMesh.TRANSFORM_3D
+	horizontal_frame_instances.mesh = horizontal_frame_mesh
+	horizontal_frame_instances.instance_count = floors * 6
 	var index := 0
 	for floor_index in range(floors):
 		var y := 1.25 + float(floor_index) * (height - 1.2) / float(floors)
@@ -519,6 +531,12 @@ func _add_facade_windows(building: Node3D, width: float, height: float, floors: 
 			var x := -width * 0.31 + float(column) * width * 0.31
 			glass_instances.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x,y,3.79)))
 			sill_instances.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3(x,y-0.56,3.82)))
+			var frame_index := index * 2
+			vertical_frame_instances.set_instance_transform(frame_index, Transform3D(Basis.IDENTITY, Vector3(x-0.82,y,3.86)))
+			vertical_frame_instances.set_instance_transform(frame_index+1, Transform3D(Basis.IDENTITY, Vector3(x+0.82,y,3.86)))
+			var horizontal_index := index * 2
+			horizontal_frame_instances.set_instance_transform(horizontal_index, Transform3D(Basis.IDENTITY, Vector3(x,y-0.52,3.86)))
+			horizontal_frame_instances.set_instance_transform(horizontal_index+1, Transform3D(Basis.IDENTITY, Vector3(x,y+0.52,3.86)))
 			index += 1
 	var glass_node := MultiMeshInstance3D.new()
 	glass_node.name = "FacadeWindowBatch"
@@ -530,3 +548,13 @@ func _add_facade_windows(building: Node3D, width: float, height: float, floors: 
 	sill_node.multimesh = sill_instances
 	sill_node.material_override = _mat(Color("#f4e7ca"))
 	building.add_child(sill_node)
+	var vertical_frame_node := MultiMeshInstance3D.new()
+	vertical_frame_node.name = "WindowVerticalFrameBatch"
+	vertical_frame_node.multimesh = vertical_frame_instances
+	vertical_frame_node.material_override = _mat(Color("#53666a"),0.52)
+	building.add_child(vertical_frame_node)
+	var horizontal_frame_node := MultiMeshInstance3D.new()
+	horizontal_frame_node.name = "WindowHorizontalFrameBatch"
+	horizontal_frame_node.multimesh = horizontal_frame_instances
+	horizontal_frame_node.material_override = _mat(Color("#53666a"),0.52)
+	building.add_child(horizontal_frame_node)
