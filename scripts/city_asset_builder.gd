@@ -98,7 +98,7 @@ func _build_roads(root: Node3D) -> void:
 		["RoadFinancialAccess",Vector3(6,0.12,35.5),Vector3(20,-0.04,-21.75)],
 		["RoadResidentialConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,45)],
 		["RoadUniversityConnector",Vector3(70.5,0.12,3),Vector3(-39.25,-0.04,-43)],
-		["RoadEntertainmentConnector",Vector3(70.5,0.12,3),Vector3(39.25,-0.04,-43)],
+		["RoadEntertainmentConnector",Vector3(40,0.12,3),Vector3(54.5,-0.04,-43)],
 		["RoadRuralConnector",Vector3(6,0.12,81.5),Vector3(110,-0.04,44.75)]
 	]
 	for branch in branch_roads:
