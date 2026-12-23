@@ -294,7 +294,8 @@ func _refresh_property_asset(property_id: String) -> void:
 		if not company_id.is_empty() and GameState.companies.has(company_id):
 			sign.text = str(GameState.companies[company_id].brand).to_upper()
 		else:
-			sign.text = _property_name(property_id) + "\n" + (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
+			var status := _t("للإيجار","FOR RENT") if bool(item.owned) and int(item.get("rent",0)) > 0 else (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
+			sign.text = _property_name(property_id) + "\n" + status
 	var build_visuals := body.get_node_or_null("ConstructionVisuals")
 	if build_visuals != null:
 		build_visuals.queue_free()
@@ -339,8 +340,31 @@ func _refresh_property_asset(property_id: String) -> void:
 			visual.material_override = instance
 			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
 	_refresh_construction_visuals(body, item)
+	_refresh_renovation_visuals(body, item)
 	if str(item.get("kind","")) == "farm":
 		_refresh_farm_visuals(property_id)
+
+
+func _refresh_renovation_visuals(body: Node3D, item: Dictionary) -> void:
+	var old_visuals := body.get_node_or_null("RenovationVisuals")
+	if old_visuals != null:
+		old_visuals.queue_free()
+	var stage := int(item.get("stage",0))
+	if stage <= 0 or str(item.get("kind","")) in ["land","farm"]:
+		return
+	var visuals := Node3D.new()
+	visuals.name = "RenovationVisuals"
+	body.add_child(visuals)
+	if stage >= 1:
+		_add_construction_box(visuals,"NewEntranceCanopy",Vector3(4.0,0.22,1.1),Vector3(0,3.55,3.55),Color("#8e704d"))
+		_add_construction_box(visuals,"EntranceStep",Vector3(2.1,0.18,0.8),Vector3(0,0.16,3.75),Color("#c1b6a2"))
+	if stage >= 2:
+		_add_construction_box(visuals,"UpperFacadeBand",Vector3(7.1,0.24,6.1),Vector3(0,3.85,0),Color("#d2c4ac"))
+		_add_construction_box(visuals,"SideWindowLeft",Vector3(0.12,1.25,1.35),Vector3(-3.56,2.7,0),Color("#82b9c8"))
+		_add_construction_box(visuals,"SideWindowRight",Vector3(0.12,1.25,1.35),Vector3(3.56,2.7,0),Color("#82b9c8"))
+	if stage >= 3:
+		_add_construction_box(visuals,"PremiumRoofTrim",Vector3(7.7,0.28,6.7),Vector3(0,4.7,0),Color("#465661"))
+		_add_construction_box(visuals,"BrandAccentPanel",Vector3(3.4,0.7,0.16),Vector3(0,4.35,3.15),Color("#d1ad70"))
 
 func _add_construction_box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
 	var mesh_instance := MeshInstance3D.new()
@@ -972,13 +996,31 @@ func _refresh_ui() -> void:
 func _build_job_tab() -> void:
 	_add_panel_title(_t("بداية الحياة المهنية","Your Working Life"))
 	var summary := Label.new()
-	summary.text = _t("اليوم %d • صافي الثروة %s • المعيشة: سكن %s + طعام %s + مواصلات %s • الطاقة %d%%","Day %d • Net worth %s • Living: rent %s + food %s + transport %s • Energy %d%%") % [
-		GameState.day_number, GameState.format_money(GameState.get_net_worth_cents()),
+	summary.text = _t("اليوم %d • صافي الثروة %s • الدين %s\nالمعيشة اليومية: سكن %s + طعام %s + مواصلات %s • الطاقة %d%%","Day %d • Net worth %s • Debt %s\nDaily living: housing %s + food %s + transport %s • Energy %d%%") % [
+		GameState.day_number, GameState.format_money(GameState.get_net_worth_cents()),GameState.format_money(GameState.debt_cents),
 		GameState.format_money(GameState.get_daily_housing_cost_cents()),GameState.format_money(GameState.DAILY_FOOD_CENTS),
 		GameState.format_money(GameState.DAILY_TRANSPORT_CENTS),GameState.player_energy
 	]
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	business_panel.add_child(summary)
+	var ledger := Label.new()
+	ledger.text = _t("تسوية آخر يوم • الإيرادات: %s • المصروفات: %s • الصافي: %s","Last day settlement • Income: %s • Expenses: %s • Net: %s") % [
+		GameState.format_money(GameState.last_day_income_cents),GameState.format_money(GameState.last_day_expenses_cents),GameState.format_money(GameState.last_day_net_cents)
+	]
+	ledger.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(ledger)
+	if GameState.debt_cents > 0 and GameState.cash_cents > 0:
+		var debt_amount := SpinBox.new()
+		debt_amount.min_value = 1
+		debt_amount.max_value = mini(GameState.debt_cents,GameState.cash_cents)
+		debt_amount.step = 100
+		debt_amount.value = mini(GameState.debt_cents,GameState.cash_cents)
+		debt_amount.prefix = _t("سداد الدين: ","Repay debt: ")
+		business_panel.add_child(debt_amount)
+		var repay := Button.new()
+		repay.text = _t("تسديد المبلغ المحدد","Pay selected amount")
+		repay.pressed.connect(_repay_debt.bind(debt_amount))
+		business_panel.add_child(repay)
 	if GameState.accepted_job_id.is_empty():
 		var intro := Label.new()
 		intro.text = _t("ابدأ دون رأس مال. اختر عملاً متاحاً، اذهب إلى موقع صاحب العمل، ثم اضغط زر USE عند الوصول لاستلام أجرك.","Start with no capital. Accept a listed job, walk to the employer, then press USE nearby to collect your wage.")
@@ -1039,7 +1081,11 @@ func _build_property_tab() -> void:
 		if item.kind == "land":
 			detail.text += _t(" • مرحلة البناء %d/3"," • Construction stage %d/3") % int(item.stage)
 		if int(item.rent) > 0:
-			detail.text += _t(" • الإيجار اليومي "," • Daily rent ") + GameState.format_money(int(item.rent))
+			detail.text += _t(" • الإيجار اليومي الصافي "," • Effective daily rent ") + GameState.format_money(GameState.get_property_daily_rental_income_cents(str(property_id)))
+		if bool(item.owned):
+			detail.text += _t(" • صيانة يومية "," • Daily maintenance ") + GameState.format_money(GameState.get_property_daily_maintenance_cents(str(property_id)))
+			if item.kind != "land" and item.kind != "farm":
+				detail.text += _t(" • مستوى التجديد %d/3"," • Renovation level %d/3") % int(item.stage)
 		card.add_child(detail)
 		if not bool(item.owned):
 			var buy := Button.new()
@@ -1054,7 +1100,14 @@ func _build_property_tab() -> void:
 				build.disabled = not _is_near_property(str(property_id))
 				build.pressed.connect(_develop_property.bind(str(property_id)))
 				card.add_child(build)
-			if item.kind != "land":
+			if item.kind not in ["land","farm"] and str(item.get("company_id","")).is_empty():
+				if int(item.stage) < 3:
+					var renovate := Button.new()
+					var renovation_cost := int(round(float(item.price) * (0.10 + float(int(item.stage)) * 0.07)))
+					renovate.text = _t("تجديد العقار • ","Renovate property • ") + GameState.format_money(renovation_cost)
+					renovate.disabled = not _is_near_property(str(property_id)) or GameState.cash_cents < renovation_cost
+					renovate.pressed.connect(_renovate_property.bind(str(property_id)))
+					card.add_child(renovate)
 				var rent_amount := SpinBox.new()
 				rent_amount.min_value = 0
 				rent_amount.max_value = 50000
@@ -1092,6 +1145,7 @@ func _build_property_tab() -> void:
 			if str(item.company_id).is_empty():
 				var sell := Button.new()
 				sell.text = _t("عرض العقار للبيع","Sell property")
+				sell.disabled = GameState.farm_assets.has(property_id) and not GameState.farm_assets[property_id].is_empty()
 				sell.pressed.connect(_sell_property.bind(str(property_id)))
 				card.add_child(sell)
 		_add_management_card(card)
@@ -1107,16 +1161,46 @@ func _build_company_tab() -> void:
 		var company: Dictionary = GameState.companies[company_id]
 		var card := VBoxContainer.new()
 		var heading := Label.new()
-		heading.text = str(company.name) + "  •  " + str(company.brand)
+		heading.text = str(company.name) + "  •  " + str(company.brand) + "  •  " + _t("المستوى ","Level ") + str(company.get("level",1))
 		heading.add_theme_font_size_override("font_size", 18)
 		card.add_child(heading)
 		var detail := Label.new()
-		detail.text = _t("النشاط: %s • الموظفون: %d","Activity: %s • Employees: %d") % [str(company.activity),int(company.employees)]
+		detail.text = _t("النشاط: %s • الموظفون: %d\nالإيراد اليومي: %s • الرواتب والمصاريف: %s • صافي الربح: %s","Activity: %s • Employees: %d\nDaily revenue: %s • Payroll and expenses: %s • Net profit: %s") % [
+			str(company.activity),int(company.employees),GameState.format_money(GameState.get_company_revenue_per_day(str(company_id))),
+			GameState.format_money(GameState.get_company_expenses_per_day(str(company_id))),GameState.format_money(GameState.get_company_profit_per_day(str(company_id)))
+		]
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(detail)
-		var hire := Button.new()
-		hire.text = _t("توظيف موظف • ","Hire employee • ") + GameState.format_money(3500)
-		hire.pressed.connect(_hire_company_employee.bind(str(company_id)))
-		card.add_child(hire)
+		var roster: Array = GameState.company_staff.get(company_id,[])
+		for employee_index in range(roster.size()):
+			var role_id := str(roster[employee_index])
+			var role: Dictionary = GameState.company_roles.get(role_id,{})
+			var row := HBoxContainer.new()
+			var label := Label.new()
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.text = _company_role_name(role_id) + " • " + GameState.format_money(int(role.get("daily_salary",0))) + _t(" / يوم"," / day")
+			row.add_child(label)
+			var dismiss := Button.new()
+			dismiss.text = _t("إنهاء الخدمة","Dismiss")
+			dismiss.pressed.connect(_fire_company_employee.bind(str(company_id),employee_index))
+			row.add_child(dismiss)
+			card.add_child(row)
+		var hiring_title := Label.new()
+		hiring_title.text = _t("توظيف حسب الاختصاص","Hire by role")
+		card.add_child(hiring_title)
+		for role_id in GameState.company_roles:
+			var role: Dictionary = GameState.company_roles[role_id]
+			var hire := Button.new()
+			hire.text = _t("تعيين ","Hire ") + _company_role_name(str(role_id)) + " • " + GameState.format_money(int(role.hire_cost)) + _t(" • راتب يومي "," • Daily salary ") + GameState.format_money(int(role.daily_salary))
+			hire.disabled = role_id == "manager" and roster.has("manager")
+			hire.pressed.connect(_hire_company_employee.bind(str(company_id),str(role_id)))
+			card.add_child(hire)
+		var upgrade_cost := int(round(15000.0 * pow(float(int(company.get("level",1))),1.55)))
+		var upgrade := Button.new()
+		upgrade.text = _t("تطوير الشركة • ","Upgrade company • ") + GameState.format_money(upgrade_cost)
+		upgrade.disabled = GameState.cash_cents < upgrade_cost
+		upgrade.pressed.connect(_upgrade_company.bind(str(company_id)))
+		card.add_child(upgrade)
 		_add_management_card(card)
 
 func _build_farm_tab() -> void:
@@ -1236,8 +1320,27 @@ func _establish_company(property_id: String, company_name: LineEdit, brand_name:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم تأسيس الشركة","Company established") if success else _t("أدخل اسم الشركة والعلامة وتأكد من ملكية العقار","Enter a company and brand name and verify property ownership"))
 
-func _hire_company_employee(company_id: String) -> void:
-	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id) else _t("الرصيد غير كافٍ","Insufficient funds"))
+func _hire_company_employee(company_id: String, role_id: String = "worker") -> void:
+	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id,role_id) else _t("تعذر التوظيف: تحقق من الرصيد أو عدد المديرين","Hiring failed: check funds or manager limit"))
+
+func _fire_company_employee(company_id: String, employee_index: int) -> void:
+	_show_notice(_t("تم إنهاء خدمة الموظف","Employee dismissed") if GameState.fire_company_employee(company_id,employee_index) else _t("تعذر إنهاء الخدمة","Could not dismiss employee"))
+
+func _upgrade_company(company_id: String) -> void:
+	_show_notice(_t("تم تطوير الشركة وزادت قدرتها التشغيلية","Company upgraded; operating capacity increased") if GameState.upgrade_company(company_id) else _t("الرصيد غير كافٍ للتطوير","Insufficient funds for upgrade"))
+
+func _renovate_property(property_id: String) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من العقار لإجراء التجديد","Move closer to renovate the property"))
+		return
+	var success := GameState.renovate_property(property_id)
+	if success:
+		_refresh_property_asset(property_id)
+	_show_notice(_t("تم تجديد العقار ورفع قيمته الإيجارية","Property renovated and rental value increased") if success else _t("تعذر التجديد: تحقق من الرصيد أو مستوى العقار","Renovation failed: check funds or property level"))
+
+func _repay_debt(amount_control: SpinBox) -> void:
+	var success := GameState.repay_debt(int(amount_control.value))
+	_show_notice(_t("تم سداد جزء من الدين","Debt partially repaid") if success else _t("تعذر سداد الدين","Debt repayment failed"))
 
 func _buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> void:
 	if not _is_near_property(property_id):
@@ -1712,6 +1815,9 @@ func _district_name(id: String) -> String:
 
 func _role_name(id: String) -> String:
 	return {"worker":_t("عامل","Worker"), "sales":_t("اختصاصي مبيعات","Sales Specialist"), "accountant":_t("محاسب","Accountant"), "manager":_t("مدير","Manager")}.get(id, id)
+
+func _company_role_name(id: String) -> String:
+	return {"worker":_t("عامل","Worker"),"sales":_t("اختصاصي مبيعات","Sales specialist"),"accountant":_t("محاسب","Accountant"),"manager":_t("مدير","Manager")}.get(id,id)
 
 func _investment_name(id: String) -> String:
 	return {"bluechip":_t("مجموعة الشركات الكبرى","Bluechip Holdings"), "greenenergy":_t("شركة الطاقة الخضراء","Green Energy Co."), "techindex":_t("مؤشر التقنية","Technology Index")}.get(id, id)
