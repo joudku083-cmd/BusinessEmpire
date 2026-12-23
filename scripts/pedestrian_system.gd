@@ -19,7 +19,7 @@ func _ready() -> void:
 		Vector3(-72,0,-50),Vector3(-48,0,-50),Vector3(-48,0,-70),Vector3(-72,0,-70),Vector3(-60,0,-52),Vector3(-60,0,-76),
 		Vector3(48,0,-52),Vector3(72,0,-52),Vector3(72,0,-70),Vector3(48,0,-70),
 		Vector3(18,0,98),Vector3(42,0,98),Vector3(42,0,112),Vector3(18,0,112),
-		Vector3(90,0,96),Vector3(120,0,96),Vector3(120,0,116),Vector3(90,0,116)
+		Vector3(90,0,92),Vector3(120,0,92),Vector3(120,0,112),Vector3(90,0,112)
 	]
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.22
