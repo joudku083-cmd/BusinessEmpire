@@ -247,7 +247,8 @@ func _run() -> void:
 	_assert_true(int(operations_after.last_revenue) > 0, "daily sales revenue is recorded")
 	_assert_true(int(operations_after.last_cogs) > 0, "cost of goods sold is recorded separately")
 	_assert_true(int(operations_after.reputation) >= 50, "reliable stock availability protects company reputation")
-	_assert_true(not state.restock_company("company_1",100), "restocking cannot exceed the inventory capacity")
+	_assert_true(state.restock_company("company_1",100), "large supplier order is accepted while capacity remains")
+	_assert_true(not state.restock_company("company_1",20), "restocking cannot exceed the inventory capacity")
 
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
