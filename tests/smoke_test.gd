@@ -67,6 +67,12 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	var settings_tab := ui_root.find_child("Tab_settings", true, false) as Button
+	if settings_tab == null or settings_tab.text != "الإعدادات":
+		push_error("Smoke test failed: performance and controls settings tab is missing.")
+		instance.queue_free()
+		quit(1)
+		return
 	var touch_root := instance.get_node_or_null("CameraRig/MovementControls/TouchControlsRoot") as Control
 	if touch_root == null:
 		push_error("Smoke test failed: mobile touch controls root is missing.")
