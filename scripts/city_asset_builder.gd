@@ -95,10 +95,10 @@ func _build_roads(root: Node3D) -> void:
 		["RoadRealEstateAccess",Vector3(6,0.12,6),Vector3(62,-0.04,7)],
 		["RoadTechnologyAccess",Vector3(6,0.12,36),Vector3(20,-0.04,22)],
 		["RoadFinancialAccess",Vector3(6,0.12,36),Vector3(20,-0.04,-22)],
-		["RoadResidentialConnector",Vector3(24,0.12,6),Vector3(-72,-0.04,62)],
-		["RoadUniversityConnector",Vector3(24,0.12,6),Vector3(-72,-0.04,-62)],
-		["RoadEntertainmentConnector",Vector3(24,0.12,6),Vector3(72,-0.04,-62)],
-		["RoadRuralConnector",Vector3(6,0.12,24),Vector3(105,-0.04,94)]
+		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
+		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
+		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
+		["RoadRuralConnector",Vector3(6,0.12,9.5),Vector3(105,-0.04,86.75)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -139,11 +139,6 @@ func _build_roads(root: Node3D) -> void:
 		south_bays.append(Vector3(bx,0.045,-9.25))
 	_add_box_multimesh(root,"ParkingBayMarksNorth",Vector3(0.12,0.025,2.0),north_bays,Color("#e9e5d8"))
 	_add_box_multimesh(root,"ParkingBayMarksSouth",Vector3(0.12,0.025,2.0),south_bays,Color("#e9e5d8"))
-	for x in [-82.0,-48.0,-18.0,18.0,48.0,82.0]:
-		_box(root,"PavementH_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,6.2),Color("#d7d0bc"))
-		_box(root,"PavementH2_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,-6.2),Color("#d7d0bc"))
-		_box(root,"PavementV_%d"%int(x),Vector3(2.2,0.22,25),Vector3(6.2,0.02,x),Color("#d7d0bc"))
-		_box(root,"PavementV2_%d"%int(x),Vector3(2.2,0.22,25),Vector3(-6.2,0.02,x),Color("#d7d0bc"))
 
 
 func _add_box_multimesh(root: Node3D, node_name: String, box_size: Vector3, positions: Array[Vector3], color: Color) -> void:
@@ -241,9 +236,9 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 		"residential":
 			for building_index in range(3):
 				var tower_height := 8.0 + float(building_index % 2) * 4.0
-				_box(root,"SuburbApartment_%d"%building_index,Vector3(5.5,tower_height,6),origin+Vector3(-7.0+float(building_index)*7.0,tower_height*0.5,2),Color("#d5c6b1"))
+				_box(root,"SuburbApartment_%d"%building_index,Vector3(5.5,tower_height,6),origin+Vector3(-7.0+float(building_index)*7.0,tower_height*0.5,-9),Color("#d5c6b1"))
 				for floor_index in range(3):
-					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,5.08),Color("#86b9c5"))
+					_box(root,"SuburbWindow_%d_%d"%[building_index,floor_index],Vector3(0.9,0.9,0.08),origin+Vector3(-7.0+float(building_index)*7.0,1.8+float(floor_index)*2.1,-5.08),Color("#86b9c5"))
 		"university":
 			var university_hall := _box(root,"UniversityHall",Vector3(16,6.5,10),origin+Vector3(0,3.35,1),Color("#c6b99e"))
 			university_hall.material_override = _surface_mat(Color("#c6b99e"), 0.88, 36.0)
