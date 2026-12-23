@@ -93,6 +93,41 @@ func _run() -> void:
 	state._process(1.0)
 	_assert_true(state.cash_cents < 100, "unprofitable businesses deduct operating losses")
 
+
+	# Life-simulation: begin with no cash, no job and no owned business.
+	state.reset_for_tests()
+	state.cash_cents = 0
+	state.businesses.corner_store.owned = false
+	state.businesses.corner_store.employees = 0
+	_assert_true(state.accept_daily_job("shop_assistant"), "accept one available daily job")
+	_assert_true(not state.accept_daily_job("courier"), "cannot accept multiple jobs in one day")
+	_assert_true(state.complete_daily_job("shop_assistant"), "complete accepted daily work")
+	_assert_true(state.cash_cents == 4300, "daily wage is credited to player cash")
+	_assert_true(not state.complete_daily_job("shop_assistant"), "daily job cannot be paid twice")
+	_assert_true(state.advance_day(), "settle living costs and advance to next day")
+	_assert_true(state.day_number == 2 and state.cash_cents == 2500, "daily living costs are deducted from wages")
+	_assert_true(state.accept_daily_job("courier"), "new daily job board is available next day")
+	_assert_true(not state.advance_day(), "cannot end day while a job is still active")
+	state.accepted_job_id = ""
+	state.cash_cents = 500000
+	_assert_true(state.purchase_property("small_plot"), "purchase a vacant building plot")
+	_assert_true(state.develop_land("small_plot"), "complete first construction stage")
+	_assert_true(state.develop_land("small_plot"), "complete second construction stage")
+	_assert_true(state.develop_land("small_plot"), "complete final construction stage")
+	_assert_true(not state.develop_land("small_plot"), "construction cannot exceed final stage")
+	_assert_true(state.establish_company("small_plot", "North Star Trading", "NORTHSTAR", "retail"), "establish a branded company on owned property")
+	var created_company_id := str(state.property_market.small_plot.company_id)
+	_assert_true(state.companies.has(created_company_id), "company is registered in the business registry")
+	_assert_true(state.hire_company_employee(created_company_id), "hire an employee into the new company")
+	_assert_true(not state.sell_property("small_plot"), "cannot sell property while a company occupies it")
+	state.cash_cents = 1000000
+	_assert_true(state.unlock_district("rural"), "unlock rural district")
+	_assert_true(state.purchase_property("orchard_farm"), "purchase an available farm")
+	_assert_true(state.buy_farm_asset("orchard_farm", "olive_tree", 3), "purchase multiple orchard trees")
+	_assert_true(state.buy_farm_asset("orchard_farm", "chicken", 4), "purchase farm animals")
+	_assert_true(int(state.farm_assets.orchard_farm.olive_tree) == 3, "farm tree inventory is tracked")
+	_assert_true(int(state.farm_assets.orchard_farm.chicken) == 4, "farm animal inventory is tracked")
+	_assert_true(state.get_net_worth_cents() > state.cash_cents, "net worth includes owned property")
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
