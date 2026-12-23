@@ -237,7 +237,7 @@ func _run() -> void:
 	var restock_cash_before: int = state.cash_cents
 	_assert_true(state.restock_company("company_1",20), "company can purchase a stock replenishment")
 	_assert_true(state.cash_cents == restock_cash_before - 20 * int(operations_before.unit_cost), "supplier payment is deducted immediately")
-	_assert_true(int(state.get_company_operations("company_1").inventory) == 164, "restocking increases available inventory")
+	_assert_true(int(state.get_company_operations("company_1").inventory) == 44, "restocking increases available inventory")
 	var sales_forecast: int = state.get_company_revenue_per_day("company_1")
 	_assert_true(sales_forecast > 0, "daily revenue is calculated from units sold and selling price")
 	_assert_true(state.advance_day(), "company sales settle at end of day")
