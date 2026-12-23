@@ -1203,6 +1203,16 @@ func _build_company_tab() -> void:
 		restock.disabled = GameState.cash_cents < int(operations.get("unit_cost",0)) * 20 or int(operations.get("inventory",0)) + 20 > 100 + int(company.get("level",1)) * 50
 		restock.pressed.connect(_restock_company.bind(str(company_id),20))
 		card.add_child(restock)
+		var supplier_title := Label.new()
+		supplier_title.text = _t("عروض الموردين • سعر أقل مقابل انتظار أطول","Supplier offers • lower price for longer lead time")
+		card.add_child(supplier_title)
+		for offer in GameState.get_supplier_offers(str(company_id)):
+			var supplier_order := Button.new()
+			var minimum_units := int(offer.get("minimum",10))
+			supplier_order.text = str(offer.get("name","Supplier")) + " • " + _t("الحد الأدنى ","Min. ") + str(minimum_units) + _t(" وحدة • "," units • ") + GameState.format_money(minimum_units * int(offer.get("unit_price",0))) + " • " + str(offer.get("lead_days",1)) + _t(" يوم توصيل"," day(s) delivery")
+			supplier_order.disabled = GameState.cash_cents < minimum_units * int(offer.get("unit_price",0)) or int(operations.get("inventory",0)) + GameState.get_company_pending_supply_units(str(company_id)) + minimum_units > 100 + int(company.get("level",1)) * 50
+			supplier_order.pressed.connect(_order_company_supply.bind(str(company_id),str(offer.get("id","")),minimum_units))
+			card.add_child(supplier_order)
 		var upgrade_cost := int(round(15000.0 * pow(float(int(company.get("level",1))),1.55)))
 		var upgrade := Button.new()
 		upgrade.text = _t("تطوير الشركة • ","Upgrade company • ") + GameState.format_money(upgrade_cost)
@@ -1339,6 +1349,10 @@ func _fire_company_employee(company_id: String, employee_index: int) -> void:
 
 func _restock_company(company_id: String, units: int = 20) -> void:
 	_show_notice(_t("تم توريد المخزون إلى الشركة","Company inventory replenished") if GameState.restock_company(company_id,units) else _t("تعذر التوريد: تحقق من الرصيد أو سعة المخزون","Restock failed: check funds or inventory capacity"))
+
+func _order_company_supply(company_id: String, supplier_id: String, units: int) -> void:
+	var success := GameState.place_supplier_order(company_id,supplier_id,units)
+	_show_notice(_t("تم تأكيد طلب التوريد. سيصل وفق مهلة المورد.","Supply order confirmed. Delivery is scheduled according to supplier lead time.") if success else _t("تعذر تأكيد الطلب: تحقق من الرصيد أو سعة المخزون أو الحد الأدنى.","Order failed: check funds, stock capacity and supplier minimum."))
 
 func _upgrade_company(company_id: String) -> void:
 	_show_notice(_t("تم تطوير الشركة وزادت قدرتها التشغيلية","Company upgraded; operating capacity increased") if GameState.upgrade_company(company_id) else _t("الرصيد غير كافٍ للتطوير","Insufficient funds for upgrade"))

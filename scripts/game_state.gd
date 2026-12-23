@@ -114,6 +114,7 @@ var companies: Dictionary = {}
 var company_staff: Dictionary = {}
 var company_employee_profiles: Dictionary = {}
 var company_operations: Dictionary = {}
+var supplier_orders: Array[Dictionary] = []
 var employment_market: Array[Dictionary] = []
 var company_roles: Dictionary = {
 	"worker":{"name":"Worker","hire_cost":3500,"daily_salary":900,"revenue_bonus":0.0,"expense_reduction":0.0},
@@ -291,6 +292,7 @@ func get_daily_living_cost_cents() -> int:
 func advance_day() -> bool:
 	if not accepted_job_id.is_empty():
 		return false
+	_deliver_due_supplier_orders()
 	var rental_income := 0
 	var property_maintenance := get_total_property_maintenance_cents()
 	for property_id in property_market:
@@ -507,7 +509,8 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 		return false
 	var current_stock := int(ops.get("inventory",0))
 	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
-	if current_stock + units > capacity:
+	var committed_stock := current_stock + get_company_pending_supply_units(company_id)
+	if committed_stock + units > capacity:
 		return false
 	var supply_cost := units * int(ops.get("unit_cost",0))
 	if cash_cents < supply_cost:
@@ -517,6 +520,96 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	company_operations[company_id] = ops
 	_commit_change("Company inventory replenished")
 	return true
+
+
+
+func get_supplier_offers(company_id: String) -> Array[Dictionary]:
+	if not companies.has(company_id):
+		return []
+	var ops: Dictionary = company_operations.get(company_id,{})
+	if ops.is_empty():
+		return []
+	var base_cost := int(ops.get("unit_cost",0))
+	var offers: Array[Dictionary] = []
+	var definitions := [
+		{"id":"local_supplier","name":"Local Distributor","multiplier":1.12,"lead_days":1,"minimum":10,"reliability":98},
+		{"id":"regional_supplier","name":"Regional Wholesale","multiplier":1.0,"lead_days":2,"minimum":20,"reliability":95},
+		{"id":"bulk_supplier","name":"Bulk Trade Group","multiplier":0.88,"lead_days":3,"minimum":40,"reliability":92}
+	]
+	for definition in definitions:
+		var offer: Dictionary = definition.duplicate(true)
+		offer["unit_price"] = maxi(1,int(round(float(base_cost) * float(offer.multiplier))))
+		offer["total_minimum_cost"] = int(offer.unit_price) * int(offer.minimum)
+		offers.append(offer)
+	return offers
+
+
+func get_company_pending_supply_units(company_id: String) -> int:
+	var total := 0
+	for order in supplier_orders:
+		if str(order.get("company_id","")) == company_id and str(order.get("status","pending")) == "pending":
+			total += int(order.get("units",0))
+	return total
+
+
+func place_supplier_order(company_id: String, supplier_id: String, units: int) -> bool:
+	if not companies.has(company_id) or units <= 0 or units > 200:
+		return false
+	var selected: Dictionary = {}
+	for offer in get_supplier_offers(company_id):
+		if str(offer.get("id","")) == supplier_id:
+			selected = offer
+			break
+	if selected.is_empty() or units < int(selected.minimum):
+		return false
+	var ops: Dictionary = company_operations.get(company_id,{})
+	if ops.is_empty():
+		return false
+	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
+	var committed_stock := int(ops.get("inventory",0)) + get_company_pending_supply_units(company_id)
+	if committed_stock + units > capacity:
+		return false
+	var total_cost := units * int(selected.unit_price)
+	if cash_cents < total_cost:
+		return false
+	cash_cents -= total_cost
+	supplier_orders.append({
+		"order_id":"PO_%s_%d_%d" % [company_id,day_number,supplier_orders.size()+1],
+		"company_id":company_id,
+		"supplier_id":supplier_id,
+		"units":units,
+		"unit_price":int(selected.unit_price),
+		"total_cost":total_cost,
+		"ordered_day":day_number,
+		"delivery_day":day_number + int(selected.lead_days),
+		"status":"pending"
+	})
+	_commit_change("Supplier purchase order placed")
+	return true
+
+
+func _deliver_due_supplier_orders() -> void:
+	var delivered_any := false
+	for index in range(supplier_orders.size()):
+		var order: Dictionary = supplier_orders[index]
+		if str(order.get("status","pending")) != "pending" or int(order.get("delivery_day",day_number+1)) > day_number:
+			continue
+		var company_id := str(order.get("company_id",""))
+		if not companies.has(company_id) or not company_operations.has(company_id):
+			order["status"] = "cancelled"
+			supplier_orders[index] = order
+			continue
+		var ops: Dictionary = company_operations[company_id]
+		var capacity := 100 + int(companies[company_id].get("level",1)) * 50
+		var deliverable := mini(int(order.get("units",0)),maxi(0,capacity-int(ops.get("inventory",0))))
+		ops["inventory"] = int(ops.get("inventory",0)) + deliverable
+		company_operations[company_id] = ops
+		order["delivered_units"] = deliverable
+		order["status"] = "delivered" if deliverable == int(order.get("units",0)) else "partially_delivered"
+		supplier_orders[index] = order
+		delivered_any = true
+	if delivered_any:
+		state_changed.emit()
 
 
 func _simulate_company_day(company_id: String) -> Dictionary:
@@ -1002,6 +1095,7 @@ func save_game() -> void:
 		"company_staff": company_staff,
 		"company_employee_profiles": company_employee_profiles,
 		"company_operations": company_operations,
+		"supplier_orders": supplier_orders,
 		"employment_market": employment_market,
 		"farm_assets": farm_assets,
 		"last_day_income_cents": last_day_income_cents,
@@ -1099,6 +1193,11 @@ func _apply_save(data: Dictionary) -> void:
 		company_operations = data.company_operations.duplicate(true)
 	else:
 		company_operations.clear()
+	supplier_orders.clear()
+	if data.get("supplier_orders") is Array:
+		for saved_order in data.supplier_orders:
+			if saved_order is Dictionary:
+				supplier_orders.append(saved_order.duplicate(true))
 	for company_id in companies:
 		if not company_staff.has(company_id):
 			company_staff[company_id] = []
@@ -1186,6 +1285,7 @@ func reset_for_tests() -> void:
 	company_staff.clear()
 	company_employee_profiles.clear()
 	company_operations.clear()
+	supplier_orders.clear()
 	_refresh_employment_market()
 	farm_assets.clear()
 	last_day_income_cents = 0
