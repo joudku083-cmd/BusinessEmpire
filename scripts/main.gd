@@ -197,14 +197,22 @@ func _create_hud() -> void:
 	top.offset_left = 14
 	top.offset_right = -14
 	top.offset_top = 12
-	top.offset_bottom = 112
+	top.offset_bottom = 112 if get_viewport().get_visible_rect().size.x >= 720.0 else 150
 	root.add_child(top)
 	var header_layout := HBoxContainer.new()
 	header_layout.add_theme_constant_override("separation", 18)
+	if get_viewport().get_visible_rect().size.x < 720.0:
+		header_layout.alignment = BoxContainer.ALIGNMENT_CENTER
+		header_layout.add_theme_constant_override("separation", 5)
+		header_layout.add_theme_constant_override("separation", 5)
+		header_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		header_layout.vertical = true
 	top.add_child(header_layout)
 
 	var brand_column := VBoxContainer.new()
 	brand_column.custom_minimum_size = Vector2(190, 0)
+	if get_viewport().get_visible_rect().size.x < 720.0:
+		brand_column.custom_minimum_size = Vector2.ZERO
 	brand_column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	header_layout.add_child(brand_column)
 	var title := Label.new()
@@ -226,11 +234,11 @@ func _create_hud() -> void:
 	stats_label = Label.new()
 	stats_label.name = "StatsLabel"
 	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stats_label.add_theme_font_size_override("font_size", 15)
+	stats_label.add_theme_font_size_override("font_size", 15 if get_viewport().get_visible_rect().size.x >= 720.0 else 12)
 	metrics_column.add_child(stats_label)
 
 	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.alignment = BoxContainer.ALIGNMENT_END if get_viewport().get_visible_rect().size.x >= 720.0 else BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 6)
 	header_layout.add_child(actions)
 	var currency_button := Button.new()
@@ -253,8 +261,8 @@ func _create_hud() -> void:
 	tab_scroll.anchor_right = 1.0
 	tab_scroll.offset_left = 14
 	tab_scroll.offset_right = -14
-	tab_scroll.offset_top = 122
-	tab_scroll.offset_bottom = 178
+	tab_scroll.offset_top = 122 if get_viewport().get_visible_rect().size.x >= 720.0 else 158
+	tab_scroll.offset_bottom = 178 if get_viewport().get_visible_rect().size.x >= 720.0 else 212
 	tab_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(tab_scroll)
@@ -281,7 +289,7 @@ func _create_hud() -> void:
 	if viewport_size.x < 900.0:
 		panel.anchor_left = 0.02
 		panel.anchor_right = 0.98
-		panel.anchor_top = 0.64
+		panel.anchor_top = 0.64 if viewport_size.x >= 720.0 else 0.57
 		panel.anchor_bottom = 0.98
 	else:
 		panel.anchor_left = 1.0
@@ -397,7 +405,9 @@ func _open_tab(tab_name: String) -> void:
 func _refresh_ui() -> void:
 	if stats_label == null:
 		return
-	stats_label.text = _t("السيولة: %s   |   صافي الربح/د: %s   |   المستوى: %d", "Cash: %s   |   Net profit/min: %s   |   Level: %d") % [
+	var compact_stats := get_viewport().get_visible_rect().size.x < 720.0
+	var stats_format := _t("السيولة: %s\nالربح الصافي/د: %s • المستوى: %d", "Cash: %s\nNet profit/min: %s • Level: %d") if compact_stats else _t("السيولة: %s   |   صافي الربح/د: %s   |   المستوى: %d", "Cash: %s   |   Net profit/min: %s   |   Level: %d")
+	stats_label.text = stats_format % [
 		GameState.format_money(GameState.cash_cents),
 		GameState.format_money(GameState.get_total_profit_per_minute()),
 		GameState.player_level
