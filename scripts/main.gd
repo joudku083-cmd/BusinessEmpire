@@ -115,6 +115,29 @@ func _create_city_ground() -> void:
 	ground_collision.position.y = -0.2
 	ground_body.add_child(ground_collision)
 	city_root.add_child(ground_body)
+	_create_world_bounds()
+
+func _create_world_bounds() -> void:
+	# Four invisible physics walls keep the player inside the 240x240 city ground.
+	var bounds_root := Node3D.new()
+	bounds_root.name = "WorldBounds"
+	city_root.add_child(bounds_root)
+	var wall_specs := [
+		{"name":"NorthBoundary","position":Vector3(0, 4.0, -119.0),"size":Vector3(240, 8, 2)},
+		{"name":"SouthBoundary","position":Vector3(0, 4.0, 119.0),"size":Vector3(240, 8, 2)},
+		{"name":"WestBoundary","position":Vector3(-119.0, 4.0, 0),"size":Vector3(2, 8, 240)},
+		{"name":"EastBoundary","position":Vector3(119.0, 4.0, 0),"size":Vector3(2, 8, 240)}
+	]
+	for spec in wall_specs:
+		var wall := StaticBody3D.new()
+		wall.name = str(spec.name)
+		wall.position = spec.position
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = spec.size
+		collision.shape = shape
+		wall.add_child(collision)
+		bounds_root.add_child(wall)
 
 func _create_camera() -> void:
 	camera_rig = CAMERA_SCRIPT.new() as CharacterBody3D
