@@ -99,7 +99,12 @@ var property_market: Dictionary = {
 	"residential_apartment": {"name":"Suburban Apartment","kind":"home","price":210000,"district":"residential","owned":false,"stage":0,"rent":0,"company_id":""},
 	"university_shop": {"name":"Campus Retail Unit","kind":"shop","price":165000,"district":"university","owned":false,"stage":0,"rent":0,"company_id":""},
 	"entertainment_venue": {"name":"Entertainment Venue","kind":"shop","price":390000,"district":"entertainment","owned":false,"stage":0,"rent":0,"company_id":""},
-	"coastal_plot": {"name":"Coastal Development Plot","kind":"land","price":275000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""}
+	"coastal_plot": {"name":"Coastal Development Plot","kind":"land","price":275000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""},
+	"residential_villa": {"name":"Suburban Family Villa","kind":"home","price":540000,"district":"residential","owned":false,"stage":0,"rent":0,"company_id":""},
+	"industrial_warehouse": {"name":"Industrial Warehouse","kind":"shop","price":385000,"district":"industrial","owned":false,"stage":0,"rent":0,"company_id":""},
+	"campus_cafe": {"name":"University Cafe Unit","kind":"shop","price":245000,"district":"university","owned":false,"stage":0,"rent":0,"company_id":""},
+	"coastal_guesthouse": {"name":"Coastal Guesthouse","kind":"home","price":760000,"district":"coastal","owned":false,"stage":0,"rent":0,"company_id":""},
+	"livestock_farm": {"name":"Livestock Farm","kind":"farm","price":265000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""}
 }
 var companies: Dictionary = {}
 var farm_assets: Dictionary = {}
