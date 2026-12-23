@@ -181,72 +181,132 @@ func _create_hud() -> void:
 	hud_root = root
 	root.layout_direction = Control.LAYOUT_DIRECTION_RTL if GameState.language == "ar" else Control.LAYOUT_DIRECTION_LTR
 	hud_layer.add_child(root)
+
+	# A single dashboard header keeps the financial overview visually grouped.
 	var top := PanelContainer.new()
-	top.position = Vector2(16,12)
-	top.custom_minimum_size = Vector2(410,0)
+	top.name = "ExecutiveHeader"
+	top.anchor_left = 0.0
+	top.anchor_right = 1.0
+	top.offset_left = 14
+	top.offset_right = -14
+	top.offset_top = 12
+	top.offset_bottom = 112
 	root.add_child(top)
-	var top_layout := VBoxContainer.new()
-	top.add_child(top_layout)
+	var header_layout := HBoxContainer.new()
+	header_layout.add_theme_constant_override("separation", 18)
+	top.add_child(header_layout)
+
+	var brand_column := VBoxContainer.new()
+	brand_column.custom_minimum_size = Vector2(190, 0)
+	brand_column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	header_layout.add_child(brand_column)
 	var title := Label.new()
-	title.text = "Rosy Empire"
-	title.add_theme_font_size_override("font_size",22)
-	top_layout.add_child(title)
-	stats_label = Label.new()
-	stats_label.name = "StatsLabel"
-	top_layout.add_child(stats_label)
+	title.text = "ROSY EMPIRE"
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#f1d7a4"))
+	brand_column.add_child(title)
 	status_label = Label.new()
 	status_label.name = "StatusLabel"
-	status_label.text = _t("اضغط على مبنى لإدارته • اسحب لتدوير المدينة", "Tap a building to manage it • Drag to rotate the city")
-	top_layout.add_child(status_label)
+	status_label.text = _t("إدارة إمبراطوريتك تبدأ من هنا", "Build your business empire")
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.add_theme_font_size_override("font_size", 12)
+	brand_column.add_child(status_label)
+
+	var metrics_column := VBoxContainer.new()
+	metrics_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	metrics_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	header_layout.add_child(metrics_column)
+	stats_label = Label.new()
+	stats_label.name = "StatsLabel"
+	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats_label.add_theme_font_size_override("font_size", 15)
+	metrics_column.add_child(stats_label)
+
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation", 6)
+	header_layout.add_child(actions)
 	var currency_button := Button.new()
-	currency_button.text = _t("تبديل العملة: USD / EUR", "Currency: USD / EUR")
+	currency_button.name = "CurrencyButton"
+	currency_button.text = _t("USD / EUR", "USD / EUR")
+	currency_button.custom_minimum_size = Vector2(92, 42)
 	currency_button.pressed.connect(_toggle_currency)
-	top_layout.add_child(currency_button)
+	actions.add_child(currency_button)
 	language_button = Button.new()
 	language_button.name = "LanguageButton"
+	language_button.custom_minimum_size = Vector2(82, 42)
 	language_button.pressed.connect(_toggle_language)
-	top_layout.add_child(language_button)
+	actions.add_child(language_button)
 	_update_language_button()
+
+	# Scrollable navigation prevents the five sections from colliding on phones.
+	var tab_scroll := ScrollContainer.new()
+	tab_scroll.name = "SectionNavigation"
+	tab_scroll.anchor_left = 0.0
+	tab_scroll.anchor_right = 1.0
+	tab_scroll.offset_left = 14
+	tab_scroll.offset_right = -14
+	tab_scroll.offset_top = 122
+	tab_scroll.offset_bottom = 178
+	tab_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(tab_scroll)
 	var tabs := HBoxContainer.new()
-	tabs.position = Vector2(16,150)
-	root.add_child(tabs)
+	tabs.add_theme_constant_override("separation", 7)
+	tab_scroll.add_child(tabs)
 	var tab_ids := ["businesses", "districts", "staff", "investments", "missions"]
 	var tab_labels := [_t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions")]
 	for i in range(tab_ids.size()):
 		var button := Button.new()
 		button.name = "Tab_" + tab_ids[i]
 		button.text = tab_labels[i]
-		button.custom_minimum_size = Vector2(118,48)
+		button.custom_minimum_size = Vector2(112, 46)
 		button.pressed.connect(_open_tab.bind(tab_ids[i]))
 		tabs.add_child(button)
+
 	var panel := PanelContainer.new()
-	panel.anchor_left = 1.0
-	panel.anchor_right = 1.0
-	panel.anchor_top = 0.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = -330
-	panel.offset_right = -12
-	panel.offset_top = 12
-	panel.offset_bottom = -12
+	panel.name = "ManagementPanel"
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x < 900.0:
+		panel.anchor_left = 0.02
+		panel.anchor_right = 0.98
+		panel.anchor_top = 0.64
+		panel.anchor_bottom = 0.98
+	else:
+		panel.anchor_left = 1.0
+		panel.anchor_right = 1.0
+		panel.anchor_top = 0.0
+		panel.anchor_bottom = 1.0
+		panel.offset_left = -360
+		panel.offset_right = -14
+		panel.offset_top = 190
+		panel.offset_bottom = -14
 	root.add_child(panel)
 	var scroll := ScrollContainer.new()
+	scroll.name = "ManagementScroll"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	business_panel = VBoxContainer.new()
+	business_panel.name = "ManagementContent"
 	business_panel.layout_direction = Control.LAYOUT_DIRECTION_RTL if GameState.language == "ar" else Control.LAYOUT_DIRECTION_LTR
 	business_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	business_panel.add_theme_constant_override("separation", 10)
 	scroll.add_child(business_panel)
+
 	var notice_panel_local := PanelContainer.new()
+	notice_panel_local.name = "SystemNotice"
 	notice_panel_local.anchor_left = 0.5
 	notice_panel_local.anchor_right = 0.5
-	notice_panel_local.offset_left = -170
-	notice_panel_local.offset_right = 170
-	notice_panel_local.offset_top = 18
-	notice_panel_local.offset_bottom = 64
+	notice_panel_local.offset_left = -175
+	notice_panel_local.offset_right = 175
+	notice_panel_local.offset_top = 184
+	notice_panel_local.offset_bottom = 232
 	root.add_child(notice_panel_local)
 	notice_label = Label.new()
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notice_panel_local.add_child(notice_label)
 	notice_panel = notice_panel_local
 	notice_panel.visible = false
@@ -254,40 +314,52 @@ func _create_hud() -> void:
 func _create_ui_theme() -> Theme:
 	var theme := Theme.new()
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#101b25", 0.88)
-	panel_style.border_color = Color("#c8a56a", 0.72)
+	panel_style.bg_color = Color("#101a24", 0.94)
+	panel_style.border_color = Color("#b99861", 0.82)
 	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(10)
-	panel_style.set_content_margin_all(12)
-	panel_style.shadow_color = Color(0, 0, 0, 0.28)
-	panel_style.shadow_size = 7
+	panel_style.set_corner_radius_all(13)
+	panel_style.set_content_margin_all(13)
+	panel_style.shadow_color = Color(0, 0, 0, 0.34)
+	panel_style.shadow_size = 9
 	theme.set_stylebox("panel", "PanelContainer", panel_style)
+
 	var button_normal := StyleBoxFlat.new()
-	button_normal.bg_color = Color("#263b49", 0.96)
-	button_normal.border_color = Color("#8fa5a9", 0.48)
+	button_normal.bg_color = Color("#263846", 0.98)
+	button_normal.border_color = Color("#657b83", 0.72)
 	button_normal.set_border_width_all(1)
-	button_normal.set_corner_radius_all(7)
-	button_normal.set_content_margin_all(9)
+	button_normal.set_corner_radius_all(9)
+	button_normal.set_content_margin_all(10)
 	var button_hover := StyleBoxFlat.new()
-	button_hover.bg_color = Color("#385566", 0.98)
-	button_hover.border_color = Color("#e0bd7a", 0.95)
+	button_hover.bg_color = Color("#385263", 1.0)
+	button_hover.border_color = Color("#d9b879", 0.95)
 	button_hover.set_border_width_all(1)
-	button_hover.set_corner_radius_all(7)
-	button_hover.set_content_margin_all(9)
+	button_hover.set_corner_radius_all(9)
+	button_hover.set_content_margin_all(10)
 	var button_pressed := StyleBoxFlat.new()
-	button_pressed.bg_color = Color("#9a713c", 1.0)
-	button_pressed.set_corner_radius_all(7)
-	button_pressed.set_content_margin_all(9)
+	button_pressed.bg_color = Color("#87683f", 1.0)
+	button_pressed.border_color = Color("#e5c88f", 1.0)
+	button_pressed.set_border_width_all(1)
+	button_pressed.set_corner_radius_all(9)
+	button_pressed.set_content_margin_all(10)
+	var button_disabled := StyleBoxFlat.new()
+	button_disabled.bg_color = Color("#202a31", 0.9)
+	button_disabled.border_color = Color("#3d4a50", 0.7)
+	button_disabled.set_border_width_all(1)
+	button_disabled.set_corner_radius_all(9)
+	button_disabled.set_content_margin_all(10)
 	theme.set_stylebox("normal", "Button", button_normal)
 	theme.set_stylebox("hover", "Button", button_hover)
 	theme.set_stylebox("pressed", "Button", button_pressed)
 	theme.set_stylebox("focus", "Button", button_hover)
+	theme.set_stylebox("disabled", "Button", button_disabled)
 	theme.set_color("font_color", "Button", Color("#f4f0e7"))
 	theme.set_color("font_hover_color", "Button", Color("#fff4d8"))
 	theme.set_color("font_pressed_color", "Button", Color("#ffffff"))
+	theme.set_color("font_disabled_color", "Button", Color("#899398"))
 	theme.set_color("font_color", "Label", Color("#f2eee4"))
 	theme.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.45))
-	theme.set_constant("separation", "VBoxContainer", 8)
+	theme.set_constant("separation", "VBoxContainer", 9)
+	theme.set_constant("separation", "HBoxContainer", 8)
 	return theme
 
 func _toggle_currency() -> void:
