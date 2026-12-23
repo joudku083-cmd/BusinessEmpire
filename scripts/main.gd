@@ -114,10 +114,11 @@ func _create_city_ground() -> void:
 	city_root.add_child(ground_body)
 
 func _create_camera() -> void:
-	camera_rig = Node3D.new()
+	camera_rig = CharacterBody3D.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.set_script(CAMERA_SCRIPT)
 	camera_rig.position = Vector3(0, 0.1, 10)
+	camera_rig.connect("interact_requested", _interact_with_target)
 	add_child(camera_rig)
 
 func _create_road(at: Vector3, dimensions: Vector3) -> void:
@@ -766,10 +767,38 @@ func _show_notice(message: String) -> void:
 	notice_panel.visible = true
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed and event.position.y < get_viewport().get_visible_rect().size.y * 0.52:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_pick_business(event.position)
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_pick_business(event.position)
+
+
+func _interact_with_target() -> void:
+	if camera_rig == null:
+		return
+	if not GameState.accepted_job_id.is_empty():
+		var job: Dictionary = GameState.daily_jobs.get(GameState.accepted_job_id, {})
+		var workplace: Vector3 = job.get("location", Vector3.ZERO)
+		if camera_rig.global_position.distance_to(workplace) <= 8.0:
+			_show_notice(_t("تم إنجاز العمل واستلام الأجر","Work completed and wages received") if GameState.complete_daily_job(GameState.accepted_job_id) else _t("تعذر إنهاء العمل","Could not complete the job"))
+			return
+	var camera := camera_rig.get_node_or_null("Camera3D") as Camera3D
+	if camera == null:
+		return
+	var center := get_viewport().get_visible_rect().size * 0.5
+	var origin := camera.project_ray_origin(center)
+	var direction := camera.project_ray_normal(center)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 80.0)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var collider: Object = hit.get("collider")
+	if collider is Node and collider.has_meta("business_id"):
+		var id := str(collider.get_meta("business_id"))
+		selected_business_id = id
+		_open_tab("businesses")
+		status_label.text = _t("النشاط المحدد: ", "Selected business: ") + _business_name(id)
+		var menu := hud_root.get_node_or_null("ManagementPanel") as Control
+		if menu != null:
+			menu.visible = true
 
 func _pick_business(screen_position: Vector2) -> void:
 	var camera := camera_rig.get_node("Camera3D") as Camera3D
