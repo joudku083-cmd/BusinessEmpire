@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 		var direction := offset.normalized()
 		person.position += direction * speeds[index] * delta
 		if direction.length_squared() > 0.01:
-			person.rotation.y = atan2(direction.x, direction.z)
+			person.rotation.y = atan2(-direction.x, -direction.z)
 
 func _set_next_destination(index: int) -> void:
 	if pedestrians.is_empty() or destinations.is_empty():
