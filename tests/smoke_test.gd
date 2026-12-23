@@ -67,6 +67,12 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	var finance_tab := ui_root.find_child("Tab_finance", true, false) as Button
+	if finance_tab == null or finance_tab.text != "المالية":
+		push_error("Smoke test failed: financial dashboard tab is missing.")
+		instance.queue_free()
+		quit(1)
+		return
 	var settings_tab := ui_root.find_child("Tab_settings", true, false) as Button
 	if settings_tab == null or settings_tab.text != "الإعدادات":
 		push_error("Smoke test failed: performance and controls settings tab is missing.")
