@@ -885,11 +885,23 @@ func _build_property_tab() -> void:
 				build.disabled = not _is_near_property(str(property_id))
 				build.pressed.connect(_develop_property.bind(str(property_id)))
 				card.add_child(build)
-			if int(item.rent) == 0 and item.kind != "land":
+			if item.kind != "land":
+				var rent_amount := SpinBox.new()
+				rent_amount.min_value = 0
+				rent_amount.max_value = 50000
+				rent_amount.step = 100
+				rent_amount.value = int(item.rent) if int(item.rent) > 0 else 1500
+				rent_amount.prefix = _t("الإيجار اليومي: ","Daily rent: ")
+				card.add_child(rent_amount)
 				var rent := Button.new()
-				rent.text = _t("عرض العقار للإيجار","List property for rent")
-				rent.pressed.connect(_set_property_rent.bind(str(property_id)))
+				rent.text = _t("تحديث الإيجار","Update rent") if int(item.rent) > 0 else _t("عرض العقار للإيجار","List property for rent")
+				rent.pressed.connect(_set_property_rent.bind(str(property_id),rent_amount))
 				card.add_child(rent)
+				if int(item.rent) > 0:
+					var withdraw := Button.new()
+					withdraw.text = _t("إيقاف التأجير","Withdraw rental listing")
+					withdraw.pressed.connect(_set_property_rent.bind(str(property_id),null))
+					card.add_child(withdraw)
 			if str(item.company_id).is_empty() and item.kind in ["land","shop"]:
 				var company_name := LineEdit.new()
 				company_name.placeholder_text = _t("اسم الشركة","Company name")
@@ -1017,11 +1029,14 @@ func _develop_property(property_id: String) -> void:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if success else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
 
-func _set_property_rent(property_id: String) -> void:
+func _set_property_rent(property_id: String, amount_control: SpinBox = null) -> void:
 	if not _is_near_property(property_id):
 		_show_notice(_t("اقترب من العقار لإدارته","Move closer to the property to manage it"))
 		return
-	_show_notice(_t("تم عرض العقار للإيجار","Property listed for rent") if GameState.set_property_rent(property_id,1500) else _t("تعذر عرض العقار للإيجار","Could not list property for rent"))
+	var rent_amount := 0 if amount_control == null else int(amount_control.value)
+	var success := GameState.set_property_rent(property_id,rent_amount)
+	var message := _t("تم إيقاف التأجير","Rental listing withdrawn") if rent_amount == 0 else _t("تم تحديث سعر الإيجار اليومي","Daily rent updated")
+	_show_notice(message if success else _t("تعذر تحديث الإيجار","Could not update rental price"))
 
 func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit, activity_option: OptionButton) -> void:
 	if not _is_near_property(property_id):
