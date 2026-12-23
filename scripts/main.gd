@@ -739,7 +739,7 @@ func _build_property_tab() -> void:
 		if not bool(item.owned):
 			var buy := Button.new()
 			buy.text = _t("شراء العقار","Purchase property")
-			buy.disabled = not GameState.is_district_unlocked(str(item.district)) or GameState.cash_cents < int(item.price)
+			buy.disabled = not GameState.is_district_unlocked(str(item.district)) or GameState.cash_cents < int(item.price) or not _is_near_property(str(property_id))
 			buy.pressed.connect(_purchase_property.bind(str(property_id)))
 			card.add_child(buy)
 		else:
@@ -854,27 +854,42 @@ func _end_day() -> void:
 	_show_notice(_t("بدأ يوم جديد وتم احتساب المصاريف","New day started and living costs settled") if GameState.advance_day() else _t("أنهِ العمل الحالي أولاً","Complete or leave your current job first"))
 
 func _purchase_property(property_id: String) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من العقار لإتمام الشراء","Move closer to the property to purchase it"))
+		return
 	var success := GameState.purchase_property(property_id)
 	if success:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم شراء العقار","Property purchased") if success else _t("تعذر شراء العقار","Could not purchase property"))
 
 func _sell_property(property_id: String) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من العقار لعرضه للبيع","Move closer to the property to sell it"))
+		return
 	var success := GameState.sell_property(property_id)
 	if success:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم بيع العقار","Property sold") if success else _t("تعذر بيع العقار","Could not sell property"))
 
 func _develop_property(property_id: String) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من الأرض لمتابعة البناء","Move closer to the plot to continue construction"))
+		return
 	var success := GameState.develop_land(property_id)
 	if success:
 		_refresh_property_asset(property_id)
 	_show_notice(_t("تم إنجاز مرحلة البناء","Construction stage completed") if success else _t("الرصيد غير كافٍ أو لا توجد مرحلة تالية","Insufficient funds or no further stage"))
 
 func _set_property_rent(property_id: String) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من العقار لإدارته","Move closer to the property to manage it"))
+		return
 	_show_notice(_t("تم عرض العقار للإيجار","Property listed for rent") if GameState.set_property_rent(property_id,1500) else _t("تعذر عرض العقار للإيجار","Could not list property for rent"))
 
 func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit, activity_option: OptionButton) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اقترب من العقار لتأسيس الشركة","Move closer to the property to establish the company"))
+		return
 	var activity := str(activity_option.get_item_metadata(activity_option.selected))
 	var success := GameState.establish_company(property_id,company_name.text,brand_name.text,activity)
 	if success:
@@ -885,10 +900,19 @@ func _hire_company_employee(company_id: String) -> void:
 	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id) else _t("الرصيد غير كافٍ","Insufficient funds"))
 
 func _buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> void:
+	if not _is_near_property(property_id):
+		_show_notice(_t("اذهب إلى المزرعة لإدارة الحيوانات والأشجار","Visit the farm to manage animals and trees"))
+		return
 	var success := GameState.buy_farm_asset(property_id,asset_type,quantity)
 	if success:
 		_refresh_farm_visuals(property_id)
 	_show_notice(_t("تم شراء مستلزمات المزرعة","Farm asset purchased") if success else _t("الرصيد غير كافٍ أو المزرعة غير مملوكة","Insufficient funds or farm not owned"))
+
+func _is_near_property(property_id: String) -> bool:
+	if camera_rig == null or city_root == null:
+		return false
+	var site := city_root.get_node_or_null("Property_" + property_id) as Node3D
+	return site != null and camera_rig.global_position.distance_to(site.global_position) <= 22.0
 
 func _property_name(property_id: String) -> String:
 	return {
