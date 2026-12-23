@@ -12,6 +12,7 @@ var traffic_speed: Array[float] = []
 var traffic_axis: Array[int] = []
 var traffic_velocity: Array[float] = []
 var traffic_clock := 0.0
+var active_traffic_count: int = 5
 var signal_visuals: Array[Dictionary] = []
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _process(delta: float) -> void:
 	var horizontal_green := traffic_clock < 8.0
 	var vertical_green := traffic_clock >= 10.0 and traffic_clock < 18.0
 	_update_signal_visuals()
-	for i in range(traffic_cars.size()):
+	for i in range(mini(traffic_cars.size(),active_traffic_count)):
 		var car := traffic_cars[i]
 		var axis := traffic_axis[i]
 		var coordinate := car.position.x if axis == 0 else car.position.z
