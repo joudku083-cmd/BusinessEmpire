@@ -10,6 +10,7 @@ const PROCEDURAL_SURFACE_SHADER := preload("res://materials/procedural_surface.g
 # Reuse identical surface materials across generated city meshes.
 var material_cache: Dictionary = {}
 var surface_material_cache: Dictionary = {}
+var glass_material_cache: StandardMaterial3D
 
 func _mat(c: Color, rough: float = 0.82) -> StandardMaterial3D:
 	var key := "%s|%.3f" % [c.to_html(true), rough]
@@ -34,6 +35,18 @@ func _surface_mat(c: Color, rough: float = 0.88, scale: float = 42.0) -> ShaderM
 	material.set_shader_parameter("variation_amount", 0.06)
 	surface_material_cache[key] = material
 	return material
+
+func _glass_mat() -> StandardMaterial3D:
+	if glass_material_cache != null:
+		return glass_material_cache
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(GLASS.r, GLASS.g, GLASS.b, 0.48)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.roughness = 0.16
+	material.metallic = 0.12
+	material.specular = 0.78
+	glass_material_cache = material
+	return glass_material_cache
 
 func _box(p: Node, n: String, s: Vector3, at: Vector3, c: Color) -> MeshInstance3D:
 	var v := MeshInstance3D.new()
@@ -343,7 +356,8 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		roof_lip.material_override = _surface_mat(Color("#f4e7ca"), 0.9, 36.0)
 		var floors := maxi(2,int(height/2.1))
 		_add_facade_windows(building, width, height, floors)
-		_box(building,"StorefrontGlass",Vector3(width*0.62,2.1,0.12),Vector3(0,1.55,3.86),Color("#8ec5ce"))
+		var storefront_glass := _box(building,"StorefrontGlass",Vector3(width*0.62,2.1,0.12),Vector3(0,1.55,3.86),GLASS)
+		storefront_glass.material_override = _glass_mat()
 		_box(building,"EntryDoor",Vector3(1.05,2.15,0.18),Vector3(width*0.29,1.58,3.94),Color("#526b70"))
 		_box(building,"Canopy",Vector3(width+0.5,0.42,1.25),Vector3(0,3,4.35),tint.lightened(0.22))
 		_build_architecture_details(building, id, width, height, tint)
@@ -509,7 +523,7 @@ func _add_facade_windows(building: Node3D, width: float, height: float, floors: 
 	var glass_node := MultiMeshInstance3D.new()
 	glass_node.name = "FacadeWindowBatch"
 	glass_node.multimesh = glass_instances
-	glass_node.material_override = _mat(GLASS,0.24)
+	glass_node.material_override = _glass_mat()
 	building.add_child(glass_node)
 	var sill_node := MultiMeshInstance3D.new()
 	sill_node.name = "WindowSillBatch"
