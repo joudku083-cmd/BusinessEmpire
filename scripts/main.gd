@@ -863,8 +863,7 @@ func _refresh_ui() -> void:
 		GameState.player_level
 	]
 	if status_label != null and GameState.job_work_active:
-		var work_percent := int(round(GameState.get_job_work_progress() * 100.0))
-		status_label.text = _t("الوردية قيد التنفيذ • %d%%","Work shift in progress • %d%%") % work_percent
+		status_label.text = _t("مهام الوردية: %d من %d","Work tasks: %d of %d") % [GameState.job_work_actions_completed, GameState.job_work_actions_required]
 	if business_panel == null:
 		return
 	for child in business_panel.get_children():
@@ -900,7 +899,7 @@ func _build_job_tab() -> void:
 	else:
 		var active_job: Dictionary = GameState.daily_jobs.get(GameState.accepted_job_id, {})
 		var active_label := Label.new()
-		active_label.text = _t("العمل الحالي: %s — %s. اذهب إلى الموقع واضغط USE.","Active job: %s — %s. Reach the workplace and press USE.") % [_job_title(GameState.accepted_job_id),_job_employer(GameState.accepted_job_id)]
+		active_label.text = _t("العمل الحالي: %s — %s. %s","Active job: %s — %s. %s") % [_job_title(GameState.accepted_job_id),_job_employer(GameState.accepted_job_id), _t("نفّذ خطوات العمل بالضغط على USE عند الموقع. التقدم: %d/%d","Complete the work steps by pressing USE at the workplace. Progress: %d/%d") % [GameState.job_work_actions_completed,GameState.job_work_actions_required]]
 		active_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		active_label.add_theme_color_override("font_color", Color("#e3c58f"))
 		business_panel.add_child(active_label)
@@ -919,7 +918,7 @@ func _build_job_tab() -> void:
 			action.text = _t("تم إنجاز العمل اليوم","Completed today")
 			action.disabled = true
 		elif str(job_id) == GameState.accepted_job_id:
-			action.text = _t("اذهب إلى موقع العمل ثم اضغط USE","Go to workplace, then press USE")
+			action.text = _t("تنفيذ خطوة العمل • %d/%d","Perform work task • %d/%d") % [GameState.job_work_actions_completed,GameState.job_work_actions_required] if GameState.job_work_active else _t("اذهب إلى موقع العمل وابدأ الوردية","Go to workplace and start shift")
 			action.pressed.connect(_interact_with_target)
 		elif not GameState.is_district_unlocked(str(job.get("district","commercial"))):
 			action.text = _t("يتطلب فتح حي: ","Requires district: ") + _district_name(str(job.get("district","")))
@@ -1507,11 +1506,13 @@ func _interact_with_target() -> void:
 		var workplace: Vector3 = job.get("location", Vector3.ZERO)
 		if camera_rig.global_position.distance_to(workplace) <= 8.0:
 			if GameState.job_work_active:
-				_show_notice(_t("أنت تعمل الآن. انتظر حتى تنتهي الوردية.","Your shift is already in progress."))
-			elif GameState.start_daily_job_work(GameState.accepted_job_id):
-				_show_notice(_t("بدأت الوردية. أنجز العمل وانتظر اكتمال شريط التقدم.","Shift started. Keep working until the progress completes."))
+				var completed := GameState.perform_daily_job_action(GameState.accepted_job_id)
+				if completed and GameState.job_work_active:
+					_show_notice(_t("تم إنجاز خطوة العمل. تابع حتى إكمال جميع الخطوات.","Work step completed. Continue until all tasks are done."))
+				elif not completed:
+					_show_notice(_t("تعذر تنفيذ خطوة العمل. تحقق من حالة الوردية.","Could not perform the work task. Check the shift status."))
 			else:
-				_show_notice(_t("طاقتك غير كافية لبدء العمل. أنهِ اليوم لاستعادة طاقتك.","Not enough energy. End the day to recover."))
+				_show_notice(_t("بدأت الوردية. اضغط USE لتنفيذ مهام العمل في الموقع.","Shift started. Press USE to perform the work tasks here." ) if GameState.start_daily_job_work(GameState.accepted_job_id) else _t("طاقتك غير كافية لبدء العمل. أنهِ اليوم لاستعادة طاقتك.","Not enough energy. End the day to recover."))
 			return
 	var camera := camera_rig.get_node_or_null("Camera3D") as Camera3D
 	if camera == null:
