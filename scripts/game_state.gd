@@ -31,7 +31,8 @@ var districts: Dictionary = {
 	"logistics": {"name": "Logistics", "unlocked": false, "cost": 65000000, "business_ids": ["delivery_company"]},
 	"real_estate": {"name": "Real Estate", "unlocked": false, "cost": 250000000, "business_ids": ["hotel"]},
 	"technology": {"name": "Technology", "unlocked": false, "cost": 1200000000, "business_ids": ["software_company"]},
-	"financial": {"name": "Financial", "unlocked": false, "cost": 6000000000, "business_ids": ["investment_firm"]}
+	"financial": {"name": "Financial", "unlocked": false, "cost": 6000000000, "business_ids": ["investment_firm"]},
+	"rural": {"name": "Rural & Agriculture", "unlocked": false, "cost": 320000, "business_ids": []}
 }
 
 var businesses: Dictionary = {
@@ -152,7 +153,7 @@ func purchase_property(property_id: String) -> bool:
 	if not property_market.has(property_id):
 		return false
 	var item: Dictionary = property_market[property_id]
-	if bool(item.get("owned", false)) or cash_cents < int(item.price):
+	if bool(item.get("owned", false)) or not is_district_unlocked(str(item.get("district", "commercial"))) or cash_cents < int(item.price):
 		return false
 	cash_cents -= int(item.price)
 	item.owned = true
@@ -542,6 +543,7 @@ func save_game() -> void:
 		"companies": companies,
 		"farm_assets": farm_assets,
 		"last_living_settlement_day": last_living_settlement_day,
+		"accepted_job_id": accepted_job_id,
 		"cash_cents": cash_cents,
 		"eur_cents": eur_cents,
 		"selected_currency": selected_currency,
@@ -606,6 +608,11 @@ func _apply_save(data: Dictionary) -> void:
 	debt_cents = int(data.get("debt_cents", 0))
 	daily_job_completed = bool(data.get("daily_job_completed", false))
 	last_living_settlement_day = int(data.get("last_living_settlement_day", 0))
+	accepted_job_id = str(data.get("accepted_job_id", ""))
+	if not accepted_job_id.is_empty() and daily_jobs.has(accepted_job_id):
+		var saved_job: Dictionary = daily_jobs[accepted_job_id]
+		saved_job.accepted = true
+		daily_jobs[accepted_job_id] = saved_job
 	if data.get("property_market") is Dictionary:
 		property_market = _merge_saved_dictionary(property_market, data.property_market)
 	if data.get("companies") is Dictionary:
@@ -651,6 +658,20 @@ func reset_for_tests() -> void:
 	mission_ready_notified.clear()
 	mission_claimed.clear()
 	cash_cents = 1000000
+	debt_cents = 0
+	day_number = 1
+	player_energy = STARTING_ENERGY
+	accepted_job_id = ""
+	daily_job_completed = false
+	_refresh_daily_jobs()
+	companies.clear()
+	farm_assets.clear()
+	owned_properties.clear()
+	for property_id in property_market:
+		property_market[property_id].owned = false
+		property_market[property_id].stage = 0
+		property_market[property_id].rent = 0
+		property_market[property_id].company_id = ""
 	eur_cents = 0
 	selected_currency = "USD"
 	player_level = 1
