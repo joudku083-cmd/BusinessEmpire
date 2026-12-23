@@ -36,7 +36,7 @@ var districts: Dictionary = {
 }
 
 var businesses: Dictionary = {
-	"corner_store": {"name":"Corner Store","district":"commercial","cost":0,"revenue":18000,"expense":4500,"level":1,"owned":false,"employees":0,"manager":false,"description":"A neighborhood convenience store."},
+	"corner_store": {"name":"Corner Store","district":"commercial","cost":85000,"revenue":18000,"expense":4500,"level":1,"owned":false,"employees":0,"manager":false,"description":"A neighborhood convenience store."},
 	"fashion_shop": {"name":"Fashion Boutique","district":"commercial","cost":180000,"revenue":42000,"expense":13000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A premium clothing retailer."},
 	"coffee_house": {"name":"Coffee House","district":"restaurants","cost":550000,"revenue":78000,"expense":28000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A busy specialty coffee shop."},
 	"restaurant": {"name":"City Restaurant","district":"restaurants","cost":1100000,"revenue":145000,"expense":62000,"level":1,"owned":false,"employees":0,"manager":false,"description":"A full-service restaurant."},
@@ -137,6 +137,13 @@ func complete_daily_job(job_id: String) -> bool:
 func advance_day() -> bool:
 	if not accepted_job_id.is_empty():
 		return false
+	var rental_income := 0
+	for property_id in property_market:
+		var rental_property: Dictionary = property_market[property_id]
+		if bool(rental_property.get("owned", false)):
+			rental_income += int(rental_property.get("rent", 0))
+	cash_cents += rental_income
+	lifetime_earnings_cents += rental_income
 	var due := DAILY_LIVING_COST_CENTS
 	var paid := mini(cash_cents, due)
 	cash_cents -= paid
