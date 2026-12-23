@@ -77,6 +77,7 @@ func build_infrastructure(root: Node3D, state: Node) -> void:
 	_build_roads(root)
 	_build_districts(root, state)
 	_build_trees(root)
+	_build_cars(root)
 
 func _build_roads(root: Node3D) -> void:
 	var road_material := ShaderMaterial.new()
@@ -135,8 +136,8 @@ func _build_roads(root: Node3D) -> void:
 	var south_bays: Array[Vector3] = []
 	for bay in range(10):
 		var bx := -90.0+float(bay)*20.0
-		north_bays.append(Vector3(bx,0.045,9.25))
-		south_bays.append(Vector3(bx,0.045,-9.25))
+		north_bays.append(Vector3(bx,0.045,10.5))
+		south_bays.append(Vector3(bx,0.045,-10.5))
 	_add_box_multimesh(root,"ParkingBayMarksNorth",Vector3(0.12,0.025,2.0),north_bays,Color("#e9e5d8"))
 	_add_box_multimesh(root,"ParkingBayMarksSouth",Vector3(0.12,0.025,2.0),south_bays,Color("#e9e5d8"))
 
@@ -279,7 +280,7 @@ func _build_lamps(root: Node3D) -> void:
 		bench.material_override = _surface_mat(Color("#8b6445"), 0.78, 28.0)
 
 func _build_trees(root: Node3D) -> void:
-	var positions := [Vector3(-92,0,15),Vector3(-62,0,15),Vector3(-28,0,15),Vector3(28,0,15),Vector3(62,0,15),Vector3(92,0,15),Vector3(-92,0,-15),Vector3(-62,0,-15),Vector3(28,0,-15),Vector3(62,0,-15),Vector3(92,0,-15)]
+	var positions := [Vector3(-92,0,12.5),Vector3(-62,0,12.5),Vector3(-28,0,12.5),Vector3(28,0,12.5),Vector3(62,0,12.5),Vector3(92,0,12.5),Vector3(-92,0,-12.5),Vector3(-62,0,-12.5),Vector3(28,0,-12.5),Vector3(62,0,-12.5),Vector3(92,0,-12.5)]
 	var canopy_transforms: Array[Transform3D] = []
 	for i in range(positions.size()):
 		var p: Vector3 = positions[i]
@@ -312,7 +313,7 @@ func _build_trees(root: Node3D) -> void:
 	root.add_child(canopy_node)
 
 func _build_cars(root: Node3D) -> void:
-	var specs := [[Vector3(-23,0.15,2.1),Color("#d96d59"),0.0],[Vector3(18,0.15,-2.1),Color("#e6e1d4"),180.0],[Vector3(57,0.15,2.1),Color("#5d87a8"),0.0],[Vector3(-58,0.15,-2.1),Color("#d5ad55"),180.0]]
+	var specs := [[Vector3(-80,0.15,10.5),Color("#d96d59"),0.0],[Vector3(-40,0.15,10.5),Color("#e6e1d4"),0.0],[Vector3(40,0.15,-10.5),Color("#5d87a8"),180.0],[Vector3(80,0.15,-10.5),Color("#d5ad55"),180.0]]
 	for i in range(specs.size()):
 		var s: Array = specs[i]
 		var car := Node3D.new()
