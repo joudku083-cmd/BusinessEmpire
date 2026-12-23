@@ -56,6 +56,24 @@ func _build_roads(root: Node3D) -> void:
 		var d := float(i)*10.0
 		_box(root,"RoadDashH_%d"%i,Vector3(3,0.025,0.16),Vector3(d,0.035,0),Color("#f4df9a"))
 		_box(root,"RoadDashV_%d"%i,Vector3(0.16,0.025,3),Vector3(0,0.04,d),Color("#f4df9a"))
+	# Continuous pedestrian corridors replace the former disconnected pavement pads.
+	_box(root,"SidewalkNorth",Vector3(224,0.24,2.7),Vector3(0,0.08,7.55),Color("#c9c4b8"))
+	_box(root,"SidewalkSouth",Vector3(224,0.24,2.7),Vector3(0,0.08,-7.55),Color("#c9c4b8"))
+	_box(root,"SidewalkEast",Vector3(2.7,0.24,224),Vector3(7.55,0.08,0),Color("#c9c4b8"))
+	_box(root,"SidewalkWest",Vector3(2.7,0.24,224),Vector3(-7.55,0.08,0),Color("#c9c4b8"))
+	# Raised curb lips provide a clear boundary between road and pedestrian areas.
+	for side in [-1.0,1.0]:
+		_box(root,"CurbHorizontal_%s"%str(side),Vector3(224,0.3,0.28),Vector3(0,0.17,side*4.18),Color("#e2ddcf"))
+		_box(root,"CurbVertical_%s"%str(side),Vector3(0.28,0.3,224),Vector3(side*4.18,0.17,0),Color("#e2ddcf"))
+	# Fine edge lines and parking bay separators improve road readability.
+	_box(root,"RoadEdgeNorth",Vector3(224,0.025,0.1),Vector3(0,0.04,3.55),Color("#b9b8ad"))
+	_box(root,"RoadEdgeSouth",Vector3(224,0.025,0.1),Vector3(0,0.04,-3.55),Color("#b9b8ad"))
+	_box(root,"RoadEdgeEast",Vector3(0.1,0.025,224),Vector3(3.55,0.04,0),Color("#b9b8ad"))
+	_box(root,"RoadEdgeWest",Vector3(0.1,0.025,224),Vector3(-3.55,0.04,0),Color("#b9b8ad"))
+	for bay in range(10):
+		var bx := -90.0+float(bay)*20.0
+		_box(root,"ParkingBayMark_%d"%bay,Vector3(0.12,0.025,2.0),Vector3(bx,0.045,9.25),Color("#e9e5d8"))
+		_box(root,"ParkingBayMarkSouth_%d"%bay,Vector3(0.12,0.025,2.0),Vector3(bx,0.045,-9.25),Color("#e9e5d8"))
 	for x in [-82.0,-48.0,-18.0,18.0,48.0,82.0]:
 		_box(root,"PavementH_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,6.2),Color("#d7d0bc"))
 		_box(root,"PavementH2_%d"%int(x),Vector3(25,0.22,2.2),Vector3(x,0.02,-6.2),Color("#d7d0bc"))
