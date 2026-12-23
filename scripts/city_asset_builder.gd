@@ -361,10 +361,7 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		roof_lip.material_override = _surface_mat(Color("#f4e7ca"), 0.9, 36.0)
 		var floors := maxi(2,int(height/2.1))
 		_add_facade_windows(building, width, height, floors)
-		var storefront_glass := _box(building,"StorefrontGlass",Vector3(width*0.62,2.1,0.12),Vector3(0,1.55,3.86),GLASS)
-		storefront_glass.material_override = _glass_mat()
-		_box(building,"EntryDoor",Vector3(1.05,2.15,0.18),Vector3(width*0.29,1.58,3.94),Color("#526b70"))
-		_box(building,"Canopy",Vector3(width+0.5,0.42,1.25),Vector3(0,3,4.35),tint.lightened(0.22))
+		_build_ground_floor_frontage(building, id, width, tint)
 		_build_architecture_details(building, id, width, height, tint)
 		if id in ["coffee_house","restaurant"]:
 			for t in range(3):
@@ -406,6 +403,28 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		collision.shape = shape
 		collision.position.y = height*0.5
 		building.add_child(collision)
+
+func _build_ground_floor_frontage(building: Node3D, id: String, width: float, tint: Color) -> void:
+	# Ground-floor openings reflect the building's actual business use.
+	var retail_ids := ["corner_store", "fashion_shop", "coffee_house", "restaurant"]
+	var office_ids := ["hotel", "software_company", "investment_firm"]
+	if id in retail_ids:
+		var shop_glass := _box(building, "RetailDisplayGlass", Vector3(width * 0.62, 2.1, 0.12), Vector3(0, 1.55, 3.86), GLASS)
+		shop_glass.material_override = _glass_mat()
+		_box(building, "RetailEntryDoor", Vector3(1.05, 2.15, 0.18), Vector3(width * 0.29, 1.58, 3.94), Color("#526b70"))
+	elif id in office_ids:
+		var lobby_glass := _box(building, "LobbyCurtainGlass", Vector3(width * 0.58, 2.45, 0.12), Vector3(0, 1.72, 3.86), GLASS)
+		lobby_glass.material_override = _glass_mat()
+		_box(building, "LobbyEntryDoor", Vector3(1.2, 2.25, 0.18), Vector3(width * 0.27, 1.62, 3.94), Color("#465b63"))
+		_box(building, "LobbyStoneThreshold", Vector3(width * 0.7, 0.16, 0.72), Vector3(0, 0.08, 4.42), Color("#b8b09f"))
+	elif id in ["factory", "delivery_company"]:
+		# Industrial facades use metal personnel access instead of a retail glass wall.
+		var staff_door := _box(building, "IndustrialStaffDoor", Vector3(1.15, 2.2, 0.16), Vector3(width * 0.36, 1.55, 3.9), Color("#526268"))
+		staff_door.material_override = _mat(Color("#526268"), 0.58)
+		_box(building, "IndustrialDoorHeader", Vector3(1.42, 0.18, 0.24), Vector3(width * 0.36, 2.72, 3.92), Color("#d0b779"))
+	else:
+		_box(building, "BuildingEntryDoor", Vector3(1.05, 2.15, 0.18), Vector3(0, 1.58, 3.94), Color("#526b70"))
+
 
 func refresh_business_visuals(building: Node3D, id: String, level: int, tint: Color) -> void:
 	# Rebuild only the upgrade-specific meshes; base architecture and collision stay intact.
