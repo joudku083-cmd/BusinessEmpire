@@ -224,6 +224,8 @@ func _create_property_market_assets() -> void:
 		collision.shape = shape
 		collision.position.y = 2.7
 		property_body.add_child(collision)
+		_refresh_property_asset(str(property_id))
+	_refresh_farm_visuals("orchard_farm")
 
 func _refresh_property_asset(property_id: String) -> void:
 	var body := city_root.get_node_or_null("Property_" + property_id) as StaticBody3D
@@ -232,7 +234,11 @@ func _refresh_property_asset(property_id: String) -> void:
 	var item: Dictionary = GameState.property_market[property_id]
 	var sign := body.get_node_or_null("PropertySign") as Label3D
 	if sign != null:
-		sign.text = _t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE")
+		var company_id := str(item.get("company_id",""))
+		if not company_id.is_empty() and GameState.companies.has(company_id):
+			sign.text = str(GameState.companies[company_id].brand).to_upper()
+		else:
+			sign.text = _t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE")
 	var visual := body.get_node_or_null("PropertyVisual") as MeshInstance3D
 	if visual != null:
 		var source := visual.material_override as StandardMaterial3D
@@ -240,6 +246,66 @@ func _refresh_property_asset(property_id: String) -> void:
 			var instance := source.duplicate() as StandardMaterial3D
 			visual.material_override = instance
 			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
+
+func _refresh_farm_visuals(property_id: String) -> void:
+	var existing := city_root.get_node_or_null("FarmOwnedVisuals_" + property_id)
+	if existing != null:
+		existing.queue_free()
+	if not GameState.property_market.has(property_id) or not bool(GameState.property_market[property_id].owned):
+		return
+	var farm_root := Node3D.new()
+	farm_root.name = "FarmOwnedVisuals_" + property_id
+	farm_root.position = Vector3(105,0,82)
+	city_root.add_child(farm_root)
+	var assets: Dictionary = GameState.farm_assets.get(property_id,{})
+	var tree_total := mini(24,int(assets.get("olive_tree",0))+int(assets.get("fruit_tree",0)))
+	for index in range(tree_total):
+		var tree := Node3D.new()
+		tree.position = Vector3(-10.0+float(index%6)*4.0,0,9.0+float(index/6)*4.2)
+		farm_root.add_child(tree)
+		var trunk := MeshInstance3D.new()
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.top_radius = 0.13
+		trunk_mesh.bottom_radius = 0.2
+		trunk_mesh.height = 1.65
+		trunk.mesh = trunk_mesh
+		var trunk_material := StandardMaterial3D.new()
+		trunk_material.albedo_color = Color("#805b40")
+		trunk.material_override = trunk_material
+		trunk.position.y = 0.82
+		tree.add_child(trunk)
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.0
+		crown_mesh.height = 1.8
+		crown.mesh = crown_mesh
+		var crown_material := StandardMaterial3D.new()
+		crown_material.albedo_color = Color("#66834f") if index < int(assets.get("olive_tree",0)) else Color("#7d9958")
+		crown.material_override = crown_material
+		crown.position.y = 2.0
+		tree.add_child(crown)
+	var animal_specs := [
+		["chicken",mini(12,int(assets.get("chicken",0))),Color("#e5d7bd")],
+		["goat",mini(8,int(assets.get("goat",0))),Color("#b7aa91")],
+		["cow",mini(6,int(assets.get("cow",0))),Color("#e3e0d5")]
+	]
+	var animal_index := 0
+	for spec in animal_specs:
+		for animal_count in range(int(spec[1])):
+			var animal := Node3D.new()
+			animal.position = Vector3(-8.0+float(animal_index%6)*3.0,0,25.0+float(animal_index/6)*3.0)
+			farm_root.add_child(animal)
+			var body := MeshInstance3D.new()
+			var body_mesh := CapsuleMesh.new()
+			body_mesh.radius = 0.38 if str(spec[0]) != "chicken" else 0.2
+			body_mesh.height = 0.95 if str(spec[0]) != "chicken" else 0.48
+			body.mesh = body_mesh
+			var animal_material := StandardMaterial3D.new()
+			animal_material.albedo_color = spec[2]
+			body.material_override = animal_material
+			body.position.y = 0.48
+			animal.add_child(body)
+			animal_index += 1
 
 func _create_city_life() -> void:
 	var city_life := Node3D.new()
@@ -552,7 +618,7 @@ func _build_job_tab() -> void:
 		title.add_theme_font_size_override("font_size", 17)
 		card.add_child(title)
 		var detail := Label.new()
-		detail.text = _t("الأجر: %s • المدة التقديرية: %d دقائق","Wage: %s • Estimated duration: %d minutes") % [GameState.format_money(int(job.wage)),int(job.duration_minutes)]
+		detail.text = _t("الأجر اليومي: %s","Daily wage: %s") % GameState.format_money(int(job.wage))
 		card.add_child(detail)
 		var action := Button.new()
 		if bool(job.get("completed", false)):
@@ -716,13 +782,19 @@ func _set_property_rent(property_id: String) -> void:
 	_show_notice(_t("تم عرض العقار للإيجار","Property listed for rent") if GameState.set_property_rent(property_id,1500) else _t("تعذر عرض العقار للإيجار","Could not list property for rent"))
 
 func _establish_company(property_id: String, company_name: LineEdit, brand_name: LineEdit) -> void:
-	_show_notice(_t("تم تأسيس الشركة","Company established") if GameState.establish_company(property_id,company_name.text,brand_name.text,"retail") else _t("أدخل اسم الشركة والعلامة وتأكد من ملكية العقار","Enter a company and brand name and verify property ownership"))
+	var success := GameState.establish_company(property_id,company_name.text,brand_name.text,"retail")
+	if success:
+		_refresh_property_asset(property_id)
+	_show_notice(_t("تم تأسيس الشركة","Company established") if success else _t("أدخل اسم الشركة والعلامة وتأكد من ملكية العقار","Enter a company and brand name and verify property ownership"))
 
 func _hire_company_employee(company_id: String) -> void:
 	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id) else _t("الرصيد غير كافٍ","Insufficient funds"))
 
 func _buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> void:
-	_show_notice(_t("تم شراء مستلزمات المزرعة","Farm asset purchased") if GameState.buy_farm_asset(property_id,asset_type,quantity) else _t("الرصيد غير كافٍ أو المزرعة غير مملوكة","Insufficient funds or farm not owned"))
+	var success := GameState.buy_farm_asset(property_id,asset_type,quantity)
+	if success:
+		_refresh_farm_visuals(property_id)
+	_show_notice(_t("تم شراء مستلزمات المزرعة","Farm asset purchased") if success else _t("الرصيد غير كافٍ أو المزرعة غير مملوكة","Insufficient funds or farm not owned"))
 
 func _property_name(property_id: String) -> String:
 	return {
@@ -966,7 +1038,7 @@ func _claim_mission(id: String) -> void:
 func _travel_to_district(id: String) -> void:
 	var positions := {
 		"commercial":Vector3(0,0,0),"restaurants":Vector3(34,0,0),"industrial":Vector3(-34,0,0),
-		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54)
+		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54),"rural":Vector3(105,0,82)
 	}
 	camera_rig.travel_to(positions.get(id,Vector3.ZERO) + Vector3(0,0,15))
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)
