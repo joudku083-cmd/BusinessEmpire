@@ -94,11 +94,9 @@ var farm_assets: Dictionary = {}
 var last_living_settlement_day: int = 0
 
 func _ready() -> void:
+	_refresh_daily_jobs()
 	load_game()
 
-
-func _ready() -> void:
-	_refresh_daily_jobs()
 
 func _refresh_daily_jobs() -> void:
 	daily_jobs = {
