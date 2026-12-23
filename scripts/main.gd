@@ -2,6 +2,7 @@ extends Node3D
 
 const CAMERA_SCRIPT = preload("res://scripts/first_person_controller.gd")
 const CITY_LIFE_SCRIPT = preload("res://scripts/city_life_builder.gd")
+const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian_system.gd")
 const CONCRETE_SHADER = preload("res://materials/stylized_concrete.gdshader")
 const BUSINESS_DATA := {
 	"corner_store": {"title":"متجر الحي","district":"commercial","position":Vector3(-10,0,2),"color":Color(0.30,0.57,0.78)},
@@ -116,7 +117,7 @@ func _create_camera() -> void:
 	camera_rig = Node3D.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.set_script(CAMERA_SCRIPT)
-	camera_rig.position = Vector3(0, 0.1, 18)
+	camera_rig.position = Vector3(0, 0.1, 10)
 	add_child(camera_rig)
 
 func _create_road(at: Vector3, dimensions: Vector3) -> void:
@@ -171,6 +172,10 @@ func _create_city_life() -> void:
 	city_life.name = "CityLifeAndTraffic"
 	city_life.set_script(CITY_LIFE_SCRIPT)
 	city_root.add_child(city_life)
+	var pedestrians := Node3D.new()
+	pedestrians.name = "PedestrianPopulation"
+	pedestrians.set_script(PEDESTRIAN_SCRIPT)
+	city_root.add_child(pedestrians)
 
 func _create_business_buildings() -> void:
 	var builder_script = preload("res://scripts/city_asset_builder.gd")
