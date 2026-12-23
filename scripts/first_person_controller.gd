@@ -79,9 +79,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not event.pressed and event.index == look_touch_index:
 			look_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == look_touch_index:
-		var delta := event.position - last_look_position
+		var look_delta: Vector2 = event.position - last_look_position
 		last_look_position = event.position
-		_apply_look(delta)
+		_apply_look(look_delta)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_apply_look(event.relative)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
