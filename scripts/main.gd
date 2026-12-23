@@ -37,6 +37,7 @@ func _ready() -> void:
 	_create_districts()
 	_create_business_buildings()
 	_create_property_market_assets()
+	_create_job_sites()
 	_create_city_life()
 	_create_hud()
 	GameState.state_changed.connect(_refresh_ui)
@@ -343,6 +344,43 @@ func _refresh_farm_visuals(property_id: String) -> void:
 			animal.add_child(body)
 			animal_index += 1
 
+func _create_job_sites() -> void:
+	for job_id in GameState.daily_jobs:
+		var job: Dictionary = GameState.daily_jobs[job_id]
+		var site := Node3D.new()
+		site.name = "JobSite_" + str(job_id)
+		site.position = job.location
+		city_root.add_child(site)
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.12
+		post_mesh.bottom_radius = 0.16
+		post_mesh.height = 2.2
+		post.mesh = post_mesh
+		var post_material := StandardMaterial3D.new()
+		post_material.albedo_color = Color("#6f7776")
+		post.material_override = post_material
+		post.position.y = 1.1
+		site.add_child(post)
+		var board := MeshInstance3D.new()
+		var board_mesh := BoxMesh.new()
+		board_mesh.size = Vector3(1.5,0.9,0.14)
+		board.mesh = board_mesh
+		var board_material := StandardMaterial3D.new()
+		board_material.albedo_color = Color("#b99861")
+		board.material_override = board_material
+		board.position = Vector3(0,2.1,0)
+		site.add_child(board)
+		var sign := Label3D.new()
+		sign.text = _t("فرصة عمل","JOB") + "\\n" + str(job.employer)
+		sign.font_size = 22
+		sign.outline_size = 5
+		sign.outline_modulate = Color("#26333a")
+		sign.position = Vector3(0,2.8,0)
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.modulate = Color("#fff0cc")
+		site.add_child(sign)
+
 func _create_city_life() -> void:
 	var city_life := Node3D.new()
 	city_life.name = "CityLifeAndTraffic"
@@ -628,9 +666,10 @@ func _refresh_ui() -> void:
 func _build_job_tab() -> void:
 	_add_panel_title(_t("بداية الحياة المهنية","Your Working Life"))
 	var summary := Label.new()
-	summary.text = _t("اليوم %d • صافي الثروة %s • مصاريف المعيشة اليومية %s • الطاقة %d%%","Day %d • Net worth %s • Daily living costs %s • Energy %d%%") % [
+	summary.text = _t("اليوم %d • صافي الثروة %s • المعيشة: سكن %s + طعام %s + مواصلات %s • الطاقة %d%%","Day %d • Net worth %s • Living: rent %s + food %s + transport %s • Energy %d%%") % [
 		GameState.day_number, GameState.format_money(GameState.get_net_worth_cents()),
-		GameState.format_money(GameState.DAILY_LIVING_COST_CENTS), GameState.player_energy
+		GameState.format_money(GameState.DAILY_RENT_CENTS),GameState.format_money(GameState.DAILY_FOOD_CENTS),
+		GameState.format_money(GameState.DAILY_TRANSPORT_CENTS),GameState.player_energy
 	]
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	business_panel.add_child(summary)
