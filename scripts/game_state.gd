@@ -145,13 +145,14 @@ func complete_daily_job(job_id: String) -> bool:
 	_commit_change("Daily work completed")
 	return true
 
-func get_daily_living_cost_cents() -> int:
-	var housing_cost := DAILY_RENT_CENTS
+func get_daily_housing_cost_cents() -> int:
 	for home_id in ["starter_home","residential_apartment"]:
 		if property_market.has(home_id) and bool(property_market[home_id].get("owned",false)):
-			housing_cost = 0
-			break
-	return housing_cost + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
+			return 0
+	return DAILY_RENT_CENTS
+
+func get_daily_living_cost_cents() -> int:
+	return get_daily_housing_cost_cents() + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
 
 func advance_day() -> bool:
 	if not accepted_job_id.is_empty():
