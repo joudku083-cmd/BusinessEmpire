@@ -179,10 +179,10 @@ func _create_property_market_assets() -> void:
 		"orchard_farm":Vector3(94,0,112),
 		"residential_apartment":Vector3(-44,0,62),
 		"university_shop":Vector3(-44,0,-62),
-		"entertainment_venue":Vector3(78,0,-62),
+		"entertainment_venue":Vector3(78,0,-45),
 		"coastal_plot":Vector3(42,0,94),
 		"residential_villa":Vector3(-72,0,72),"industrial_warehouse":Vector3(-48,0,42),
-		"campus_cafe":Vector3(-76,0,-62),"coastal_guesthouse":Vector3(18,0,94),
+		"campus_cafe":Vector3(-76,0,-44),"coastal_guesthouse":Vector3(18,0,94),
 		"livestock_farm":Vector3(115,0,94)
 	}
 	for property_id in positions:
