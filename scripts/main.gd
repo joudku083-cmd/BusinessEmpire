@@ -204,7 +204,6 @@ func _create_hud() -> void:
 	if get_viewport().get_visible_rect().size.x < 720.0:
 		header_layout.alignment = BoxContainer.ALIGNMENT_CENTER
 		header_layout.add_theme_constant_override("separation", 5)
-		header_layout.add_theme_constant_override("separation", 5)
 		header_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		header_layout.vertical = true
 	top.add_child(header_layout)
