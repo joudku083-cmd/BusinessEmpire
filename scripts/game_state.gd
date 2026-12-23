@@ -233,7 +233,7 @@ func sell_property(property_id: String) -> bool:
 	return true
 
 func set_property_rent(property_id: String, daily_rent_cents: int) -> bool:
-	if not property_market.has(property_id) or daily_rent_cents <= 0:
+	if not property_market.has(property_id) or daily_rent_cents < 0:
 		return false
 	var item: Dictionary = property_market[property_id]
 	if not bool(item.get("owned", false)) or str(item.kind) == "land":
