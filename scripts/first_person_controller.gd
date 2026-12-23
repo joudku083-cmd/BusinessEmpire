@@ -16,7 +16,6 @@ var last_look_position: Vector2 = Vector2.ZERO
 var touch_layer: CanvasLayer
 
 func _ready() -> void:
-	name = "PlayerCharacter"
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.34
 	capsule.height = 1.8
