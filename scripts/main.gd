@@ -1165,9 +1165,10 @@ func _build_company_tab() -> void:
 		heading.add_theme_font_size_override("font_size", 18)
 		card.add_child(heading)
 		var detail := Label.new()
-		detail.text = _t("النشاط: %s • الموظفون: %d\nالإيراد اليومي: %s • الرواتب والمصاريف: %s • صافي الربح: %s","Activity: %s • Employees: %d\nDaily revenue: %s • Payroll and expenses: %s • Net profit: %s") % [
-			str(company.activity),int(company.employees),GameState.format_money(GameState.get_company_revenue_per_day(str(company_id))),
-			GameState.format_money(GameState.get_company_expenses_per_day(str(company_id))),GameState.format_money(GameState.get_company_profit_per_day(str(company_id)))
+		var operations: Dictionary = GameState.get_company_operations(str(company_id))
+		detail.text = _t("النشاط: %s • الموظفون: %d\nمخزون متاح: %d وحدة • طلب متوقع: %d وحدة/يوم\nالمبيعات السابقة: %d وحدة • حالات نفاد المخزون: %d\nالإيراد اليومي المتوقع: %s • المصاريف مع تكلفة البضاعة: %s • صافي الربح: %s","Activity: %s • Employees: %d\nAvailable stock: %d units • Forecast demand: %d units/day\nPrevious sales: %d units • Stockout days: %d\nForecast daily revenue: %s • Expenses including goods cost: %s • Net profit: %s") % [
+			str(company.activity),int(company.employees),int(operations.get("inventory",0)),GameState.get_company_daily_demand(str(company_id)),int(operations.get("last_units_sold",0)),int(operations.get("stockouts",0)),
+			GameState.format_money(GameState.get_company_revenue_per_day(str(company_id))),GameState.format_money(GameState.get_company_expenses_per_day(str(company_id))),GameState.format_money(GameState.get_company_profit_per_day(str(company_id)))
 		]
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(detail)
@@ -1197,6 +1198,11 @@ func _build_company_tab() -> void:
 			hire.disabled = (applicant_role == "manager" and roster.has("manager")) or GameState.cash_cents < int(applicant.get("hire_cost",0))
 			hire.pressed.connect(_hire_company_applicant.bind(str(company_id),str(applicant.get("applicant_id",""))))
 			card.add_child(hire)
+		var restock := Button.new()
+		restock.text = _t("توريد 20 وحدة • التكلفة ","Restock 20 units • Cost ") + GameState.format_money(int(operations.get("unit_cost",0)) * 20)
+		restock.disabled = GameState.cash_cents < int(operations.get("unit_cost",0)) * 20 or int(operations.get("inventory",0)) + 20 > 100 + int(company.get("level",1)) * 50
+		restock.pressed.connect(_restock_company.bind(str(company_id),20))
+		card.add_child(restock)
 		var upgrade_cost := int(round(15000.0 * pow(float(int(company.get("level",1))),1.55)))
 		var upgrade := Button.new()
 		upgrade.text = _t("تطوير الشركة • ","Upgrade company • ") + GameState.format_money(upgrade_cost)
@@ -1330,6 +1336,9 @@ func _hire_company_applicant(company_id: String, applicant_id: String) -> void:
 
 func _fire_company_employee(company_id: String, employee_index: int) -> void:
 	_show_notice(_t("تم إنهاء خدمة الموظف","Employee dismissed") if GameState.fire_company_employee(company_id,employee_index) else _t("تعذر إنهاء الخدمة","Could not dismiss employee"))
+
+func _restock_company(company_id: String, units: int = 20) -> void:
+	_show_notice(_t("تم توريد المخزون إلى الشركة","Company inventory replenished") if GameState.restock_company(company_id,units) else _t("تعذر التوريد: تحقق من الرصيد أو سعة المخزون","Restock failed: check funds or inventory capacity"))
 
 func _upgrade_company(company_id: String) -> void:
 	_show_notice(_t("تم تطوير الشركة وزادت قدرتها التشغيلية","Company upgraded; operating capacity increased") if GameState.upgrade_company(company_id) else _t("الرصيد غير كافٍ للتطوير","Insufficient funds for upgrade"))
