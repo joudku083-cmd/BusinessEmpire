@@ -345,6 +345,21 @@ func _run() -> void:
 	_assert_true(state.graphics_quality == "low" and not state.touch_controls_enabled, "graphics and touch preferences survive save and reload")
 	_assert_true(is_equal_approx(state.control_sensitivity,0.007) and is_equal_approx(state.walk_speed_setting,8.0), "camera and movement preferences survive save and reload")
 
+
+	# Daily financial statement stores itemized income and expense categories.
+	state.reset_for_tests()
+	state.cash_cents = 250000
+	_assert_true(state.advance_day(), "settle a day to create financial statement")
+	_assert_true(state.last_day_breakdown.has("rental_income") and state.last_day_breakdown.has("company_revenue") and state.last_day_breakdown.has("farm_revenue"), "financial statement records income categories")
+	_assert_true(state.last_day_breakdown.has("property_maintenance") and state.last_day_breakdown.has("company_expenses") and state.last_day_breakdown.has("living_cost") and state.last_day_breakdown.has("debt_interest"), "financial statement records expense categories")
+	_assert_true(int(state.last_day_breakdown.get("daily_income",0)) == state.last_day_income_cents, "financial statement income reconciles to daily total")
+	_assert_true(int(state.last_day_breakdown.get("daily_expenses",0)) == state.last_day_expenses_cents, "financial statement expenses reconcile to daily total")
+	state.save_game()
+	var finance_save: Dictionary = state._read_save(state.SAVE_PATH)
+	state.last_day_breakdown.clear()
+	state._apply_save(finance_save)
+	_assert_true(state.last_day_breakdown.has("daily_income") and state.last_day_breakdown.has("daily_expenses"), "itemized financial statement survives save and reload")
+
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)

@@ -135,6 +135,7 @@ var last_living_settlement_day: int = 0
 var last_day_income_cents: int = 0
 var last_day_expenses_cents: int = 0
 var last_day_net_cents: int = 0
+var last_day_breakdown: Dictionary = {}
 
 func _ready() -> void:
 	_refresh_daily_jobs()
@@ -332,6 +333,7 @@ func advance_day() -> bool:
 	last_day_income_cents = daily_income
 	last_day_expenses_cents = daily_operating_expenses + living_cost + interest
 	last_day_net_cents = last_day_income_cents - last_day_expenses_cents
+	last_day_breakdown = {"rental_income":rental_income,"company_revenue":company_revenue,"farm_revenue":farm_revenue,"property_maintenance":property_maintenance,"company_expenses":company_expenses,"farm_expenses":farm_expenses,"living_cost":living_cost,"debt_interest":interest,"daily_income":daily_income,"daily_expenses":last_day_expenses_cents,"net":last_day_net_cents}
 	var operating_net := daily_income - daily_operating_expenses
 	if operating_net >= 0:
 		cash_cents += operating_net
@@ -1350,6 +1352,7 @@ func save_game() -> void:
 		"last_day_income_cents": last_day_income_cents,
 		"last_day_expenses_cents": last_day_expenses_cents,
 		"last_day_net_cents": last_day_net_cents,
+		"last_day_breakdown": last_day_breakdown,
 		"last_living_settlement_day": last_living_settlement_day,
 		"accepted_job_id": accepted_job_id,
 		"cash_cents": cash_cents,
@@ -1493,6 +1496,7 @@ func _apply_save(data: Dictionary) -> void:
 	last_day_income_cents = int(data.get("last_day_income_cents",0))
 	last_day_expenses_cents = int(data.get("last_day_expenses_cents",0))
 	last_day_net_cents = int(data.get("last_day_net_cents",0))
+	last_day_breakdown = data.get("last_day_breakdown",{}).duplicate(true) if data.get("last_day_breakdown") is Dictionary else {}
 	if data.get("farm_assets") is Dictionary:
 		farm_assets = data.farm_assets.duplicate(true)
 	_refresh_daily_jobs()
@@ -1567,6 +1571,7 @@ func reset_for_tests() -> void:
 	last_day_income_cents = 0
 	last_day_expenses_cents = 0
 	last_day_net_cents = 0
+	last_day_breakdown.clear()
 	owned_properties.clear()
 	for property_id in property_market:
 		property_market[property_id].owned = false

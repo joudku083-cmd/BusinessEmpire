@@ -746,8 +746,8 @@ func _create_hud() -> void:
 	tabs.add_theme_constant_override("separation", 7)
 	tab_scroll.add_child(tabs)
 	tab_buttons.clear()
-	var tab_ids := ["jobs", "properties", "businesses", "districts", "staff", "companies", "farms", "investments", "missions", "settings"]
-	var tab_labels := [_t("العمل اليومي", "Daily Work"), _t("العقارات", "Properties"), _t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الشركات", "Companies"), _t("المزارع", "Farms"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions"), _t("الإعدادات", "Settings")]
+	var tab_ids := ["jobs", "properties", "businesses", "districts", "staff", "companies", "farms", "investments", "missions", "finance", "settings"]
+	var tab_labels := [_t("العمل اليومي", "Daily Work"), _t("العقارات", "Properties"), _t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الشركات", "Companies"), _t("المزارع", "Farms"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions"), _t("المالية", "Finance"), _t("الإعدادات", "Settings")]
 	for i in range(tab_ids.size()):
 		var button := Button.new()
 		button.name = "Tab_" + tab_ids[i]
@@ -992,6 +992,7 @@ func _refresh_ui() -> void:
 		"farms": _build_farm_tab()
 		"investments": _build_investment_tab()
 		"missions": _build_mission_tab()
+		"finance": _build_finance_tab()
 		"settings": _build_settings_tab()
 
 
@@ -1634,6 +1635,72 @@ func _build_mission_tab() -> void:
 		claim.pressed.connect(_claim_mission.bind(mission_id))
 		card_content.add_child(claim)
 		_add_management_card(card_content)
+
+
+
+func _build_finance_tab() -> void:
+	_add_panel_title(_t("المركز المالي","Financial Dashboard"))
+	var overview := Label.new()
+	overview.text = _t("السيولة الحالية: %s\nإجمالي الدين: %s\nصافي الثروة التقديري: %s\nصافي الربح التشغيلي/دقيقة: %s","Available cash: %s\nTotal debt: %s\nEstimated net worth: %s\nOperating net profit/minute: %s") % [GameState.format_money(GameState.cash_cents),GameState.format_money(GameState.debt_cents),GameState.format_money(GameState.get_net_worth_cents()),GameState.format_money(GameState.get_total_profit_per_minute())]
+	overview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(overview)
+	var divider := HSeparator.new()
+	business_panel.add_child(divider)
+	var statement_title := Label.new()
+	statement_title.text = _t("آخر تسوية يومية","Last daily settlement")
+	statement_title.add_theme_font_size_override("font_size",19)
+	business_panel.add_child(statement_title)
+	var breakdown: Dictionary = GameState.last_day_breakdown
+	if breakdown.is_empty():
+		var empty := Label.new()
+		empty.text = _t("لا توجد تسوية يومية مسجلة بعد. أكمل يوم عمل أو تقدّم إلى اليوم التالي لعرض كشف الحساب.","No daily settlement recorded yet. Complete a workday or advance to the next day to generate a statement.")
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		business_panel.add_child(empty)
+	else:
+		var income_title := Label.new()
+		income_title.text = _t("الإيرادات","Income")
+		business_panel.add_child(income_title)
+		_add_finance_line(_t("إيجارات العقارات","Property rent"),int(breakdown.get("rental_income",0)))
+		_add_finance_line(_t("مبيعات الشركات والفروع","Company and branch sales"),int(breakdown.get("company_revenue",0)))
+		_add_finance_line(_t("إيرادات المزارع","Farm revenue"),int(breakdown.get("farm_revenue",0)))
+		_add_finance_line(_t("إجمالي الإيرادات","Total income"),int(breakdown.get("daily_income",0)),true)
+		var expenses_title := Label.new()
+		expenses_title.text = _t("المصروفات","Expenses")
+		business_panel.add_child(expenses_title)
+		_add_finance_line(_t("صيانة العقارات","Property maintenance"),int(breakdown.get("property_maintenance",0)))
+		_add_finance_line(_t("تشغيل الشركات والرواتب والتوريد","Company operations, payroll and supplies"),int(breakdown.get("company_expenses",0)))
+		_add_finance_line(_t("تكاليف المزارع","Farm operating costs"),int(breakdown.get("farm_expenses",0)))
+		_add_finance_line(_t("المعيشة اليومية","Daily living costs"),int(breakdown.get("living_cost",0)))
+		_add_finance_line(_t("فوائد الدين","Debt interest"),int(breakdown.get("debt_interest",0)))
+		_add_finance_line(_t("إجمالي المصروفات","Total expenses"),int(breakdown.get("daily_expenses",0)),true)
+		var net := Label.new()
+		net.text = _t("صافي نتيجة اليوم: %s","Daily net result: %s") % GameState.format_money(int(breakdown.get("net",0)))
+		net.add_theme_font_size_override("font_size",20)
+		net.add_theme_color_override("font_color",Color(0.35,0.85,0.55) if int(breakdown.get("net",0)) >= 0 else Color(1.0,0.38,0.32))
+		business_panel.add_child(net)
+	var debt_note := Label.new()
+	debt_note.text = _t("تُحتسب الفائدة اليومية على الدين، وتُسوى تكاليف المعيشة والتشغيل عند الانتقال إلى يوم جديد. راقب السيولة قبل التوسع أو تعيين موظفين جدد.","Daily interest accrues on debt. Living and operating costs settle when advancing to a new day. Monitor liquidity before expansion or hiring.")
+	debt_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(debt_note)
+
+
+func _add_finance_line(caption: String, amount: int, emphasize: bool = false) -> void:
+	var line := HBoxContainer.new()
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_label := Label.new()
+	name_label.text = caption
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if emphasize:
+		name_label.add_theme_font_size_override("font_size",17)
+	line.add_child(name_label)
+	var value_label := Label.new()
+	value_label.text = GameState.format_money(amount)
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if emphasize:
+		value_label.add_theme_font_size_override("font_size",17)
+	line.add_child(value_label)
+	business_panel.add_child(line)
 
 
 func _build_settings_tab() -> void:
