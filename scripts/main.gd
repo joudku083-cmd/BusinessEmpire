@@ -1394,8 +1394,8 @@ func _claim_mission(id: String) -> void:
 
 func _travel_to_district(id: String) -> void:
 	var positions := {
-		"commercial":Vector3(0,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-36,0,28),
-		"logistics":Vector3(-70,0,24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"logistics":Vector3(-70,0,-24),"industrial":Vector3(-70,0,28),"commercial":Vector3(-20,0,28),"rural":Vector3(105,0,102),
+		"commercial":Vector3(-20,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-70,0,28),
+		"logistics":Vector3(-70,0,-24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,102),
 		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
 		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
