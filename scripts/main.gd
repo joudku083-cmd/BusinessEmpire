@@ -241,7 +241,7 @@ func _create_property_market_assets() -> void:
 			property_body.add_child(roof)
 		var sign := Label3D.new()
 		sign.name = "PropertySign"
-		sign.text = _property_name(str(property_id)) + "\\n" + _t("للبيع","FOR SALE")
+		sign.text = _property_name(str(property_id)) + "\n" + _t("للبيع","FOR SALE")
 		sign.font_size = 24
 		sign.outline_size = 5
 		sign.outline_modulate = Color("#243039")
@@ -271,7 +271,7 @@ func _refresh_property_asset(property_id: String) -> void:
 		if not company_id.is_empty() and GameState.companies.has(company_id):
 			sign.text = str(GameState.companies[company_id].brand).to_upper()
 		else:
-			sign.text = _property_name(property_id) + "\\n" + (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
+			sign.text = _property_name(property_id) + "\n" + (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
 	var build_visuals := body.get_node_or_null("ConstructionVisuals")
 	if build_visuals != null:
 		build_visuals.queue_free()
