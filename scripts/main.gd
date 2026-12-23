@@ -547,7 +547,11 @@ func _purchase_business(id: String) -> void:
 		_show_notice(_t("الرصيد غير كافٍ أو الحي مغلق","Insufficient funds or district locked"))
 
 func _upgrade_business(id: String) -> void:
-	_show_notice(_t("تمت الترقية","Upgrade complete") if GameState.upgrade_business(id) else _t("الرصيد غير كافٍ","Insufficient funds"))
+	if GameState.upgrade_business(id):
+		_refresh_building_appearance(id)
+		_show_notice(_t("تمت الترقية","Upgrade complete"))
+	else:
+		_show_notice(_t("الرصيد غير كافٍ","Insufficient funds"))
 
 func _unlock_district(id: String) -> void:
 	if GameState.unlock_district(id):
@@ -583,12 +587,17 @@ func _travel_to_district(id: String) -> void:
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)
 
 func _refresh_building_appearance(id: String) -> void:
-	var building := city_root.get_node_or_null("Business_" + id)
-	if building == null:
+	var building := city_root.get_node_or_null("Business_" + id) as StaticBody3D
+	if building == null or not BUSINESS_DATA.has(id):
 		return
-	var mesh := building.get_child(0) as MeshInstance3D
-	var mat := mesh.material_override as StandardMaterial3D
-	mat.albedo_color = BUSINESS_DATA[id].color
+	var mesh := building.get_node_or_null("Facade") as MeshInstance3D
+	if mesh != null:
+		var mat := mesh.material_override as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color = BUSINESS_DATA[id].color
+	var builder_script = preload("res://scripts/city_asset_builder.gd")
+	var builder = builder_script.new()
+	builder.refresh_business_visuals(building, id, int(GameState.businesses[id].level), BUSINESS_DATA[id].color)
 
 func _refresh_district_visual(id: String) -> void:
 	var pad := city_root.get_node_or_null("DistrictPad_" + id) as MeshInstance3D
