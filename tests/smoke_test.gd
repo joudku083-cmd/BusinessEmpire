@@ -79,6 +79,18 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	var management_panel := ui_root.find_child("ManagementPanel", true, false) as PanelContainer
+	if management_panel == null:
+		push_error("HUD navigation test failed: management content panel is missing.")
+		instance.queue_free()
+		quit(1)
+		return
+	instance.call("_open_tab", "jobs")
+	if not management_panel.visible:
+		push_error("HUD navigation test failed: selecting Daily Work did not reveal its content panel.")
+		instance.queue_free()
+		quit(1)
+		return
 	var touch_root := instance.get_node_or_null("CameraRig/MovementControls/TouchControlsRoot") as Control
 	if touch_root == null:
 		push_error("Smoke test failed: mobile touch controls root is missing.")
@@ -174,6 +186,14 @@ func _run() -> void:
 	test_resident_a.position = saved_a
 	test_resident_b.position = saved_b
 	var player := instance.get_node("CameraRig") as CharacterBody3D
+	var position_before_look := player.global_position
+	var body_yaw_before_look := player.rotation.y
+	player.call("_apply_look", Vector2(140.0, 0.0))
+	if not player.global_position.is_equal_approx(position_before_look) or not is_equal_approx(player.rotation.y, body_yaw_before_look):
+		push_error("Camera stability test failed: looking around moved or rotated the collision body.")
+		instance.queue_free()
+		quit(1)
+		return
 	player.call("travel_to", Vector3(500, 0.1, -500))
 	if absf(player.global_position.x) > 117.21 or absf(player.global_position.z) > 117.21:
 		push_error("World bounds test failed: travel_to allowed the player outside the playable area.")

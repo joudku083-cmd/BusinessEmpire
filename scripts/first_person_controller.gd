@@ -49,8 +49,15 @@ func apply_control_settings(sensitivity: float, walking_speed: float, running_sp
 		touch_layer.visible = touch_enabled
 
 func _physics_process(delta: float) -> void:
-	var forward := -global_transform.basis.z
-	var right := global_transform.basis.x
+	# Rotate the view camera, not the CharacterBody3D collision capsule.
+	# This keeps the collision body upright while looking around.
+	var view_basis: Basis = camera.global_transform.basis if camera != null else global_transform.basis
+	var forward := -view_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var right := view_basis.x
+	right.y = 0.0
+	right = right.normalized()
 	var input_vector := Vector2.ZERO
 	input_vector.y = (1.0 if bool(movement_flags.forward) else 0.0) - (1.0 if bool(movement_flags.back) else 0.0)
 	input_vector.x = (1.0 if bool(movement_flags.right) else 0.0) - (1.0 if bool(movement_flags.left) else 0.0)
@@ -132,9 +139,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_look(delta: Vector2) -> void:
 	yaw -= delta.x * look_sensitivity
 	pitch = clampf(pitch - delta.y * look_sensitivity, -1.15, 1.05)
-	rotation.y = yaw
 	if camera != null:
-		camera.rotation.x = pitch
+		camera.rotation = Vector3(pitch, yaw, 0.0)
 
 func _create_touch_controls() -> void:
 	touch_layer = CanvasLayer.new()
