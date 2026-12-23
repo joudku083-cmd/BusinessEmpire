@@ -202,6 +202,33 @@ func _run() -> void:
 	_assert_true(state.repay_debt(300), "repay part of outstanding debt")
 	_assert_true(state.cash_cents == 700 and state.debt_cents == 200, "debt repayment reconciles cash and liabilities")
 	_assert_true(state.last_day_income_cents >= 0 and state.last_day_expenses_cents >= 0, "daily settlement ledger stores income and expenses")
+
+	# NPC employment market: applicants carry persistent identity, experience and productivity.
+	state.reset_for_tests()
+	state.cash_cents = 1000000
+	state.property_market.small_plot.owned = true
+	state.property_market.small_plot.stage = 2
+	state.owned_properties.small_plot = true
+	_assert_true(state.establish_company("small_plot","Market Test Co","MARKET","retail"), "create company for applicant recruitment")
+	var applicant: Dictionary = state.employment_market[0]
+	var applicant_id := str(applicant.applicant_id)
+	var applicant_name := str(applicant.name)
+	var applicant_salary := int(applicant.daily_salary)
+	_assert_true(state.hire_company_applicant("company_1",applicant_id), "hire an available city applicant")
+	_assert_true(not state.hire_company_applicant("company_1",applicant_id), "applicant cannot be hired twice")
+	_assert_true(state.company_employee_profiles.company_1.size() == 1, "hired applicant profile is stored")
+	_assert_true(str(state.company_employee_profiles.company_1[0].name) == applicant_name, "employee identity persists after recruitment")
+	_assert_true(int(state.company_employee_profiles.company_1[0].daily_salary) == applicant_salary, "experience-based salary is preserved")
+	_assert_true(state.get_company_payroll_per_day("company_1") == applicant_salary, "payroll uses the recruited employee contract")
+	var revenue_before_training: int = state.get_company_revenue_per_day("company_1")
+	state.company_employee_profiles.company_1[0].productivity = 1.25
+	_assert_true(state.get_company_revenue_per_day("company_1") > revenue_before_training, "employee productivity affects company revenue")
+	var hired_profile_name := str(state.company_employee_profiles.company_1[0].name)
+	_assert_true(state.fire_company_employee("company_1",0), "dismiss recruited NPC employee")
+	_assert_true(state.company_employee_profiles.company_1.is_empty(), "dismissal removes the linked employee profile")
+	state._refresh_employment_market()
+	_assert_true(state.employment_market.size() == 5, "daily applicant market is replenished with five candidates")
+
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)

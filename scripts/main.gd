@@ -1172,13 +1172,15 @@ func _build_company_tab() -> void:
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(detail)
 		var roster: Array = GameState.company_staff.get(company_id,[])
+		var profiles: Array = GameState.company_employee_profiles.get(company_id,[])
 		for employee_index in range(roster.size()):
 			var role_id := str(roster[employee_index])
 			var role: Dictionary = GameState.company_roles.get(role_id,{})
+			var profile: Dictionary = profiles[employee_index] if employee_index < profiles.size() else {}
 			var row := HBoxContainer.new()
 			var label := Label.new()
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			label.text = _company_role_name(role_id) + " • " + GameState.format_money(int(role.get("daily_salary",0))) + _t(" / يوم"," / day")
+			label.text = str(profile.get("name",_company_role_name(role_id))) + " • " + _company_role_name(role_id) + " • " + _t("خبرة ","Exp. ") + str(profile.get("experience",0)) + _t(" • إنتاجية "," • Productivity ") + str(roundf(float(profile.get("productivity",1.0))*100.0)) + "% • " + GameState.format_money(int(profile.get("daily_salary",role.get("daily_salary",0)))) + _t(" / يوم"," / day")
 			row.add_child(label)
 			var dismiss := Button.new()
 			dismiss.text = _t("إنهاء الخدمة","Dismiss")
@@ -1186,14 +1188,14 @@ func _build_company_tab() -> void:
 			row.add_child(dismiss)
 			card.add_child(row)
 		var hiring_title := Label.new()
-		hiring_title.text = _t("توظيف حسب الاختصاص","Hire by role")
+		hiring_title.text = _t("سوق توظيف المدينة • المرشحون المتاحون","City employment market • Available applicants")
 		card.add_child(hiring_title)
-		for role_id in GameState.company_roles:
-			var role: Dictionary = GameState.company_roles[role_id]
+		for applicant in GameState.employment_market:
+			var applicant_role := str(applicant.get("role_id","worker"))
 			var hire := Button.new()
-			hire.text = _t("تعيين ","Hire ") + _company_role_name(str(role_id)) + " • " + GameState.format_money(int(role.hire_cost)) + _t(" • راتب يومي "," • Daily salary ") + GameState.format_money(int(role.daily_salary))
-			hire.disabled = role_id == "manager" and roster.has("manager")
-			hire.pressed.connect(_hire_company_employee.bind(str(company_id),str(role_id)))
+			hire.text = str(applicant.get("name","Applicant")) + " • " + _company_role_name(applicant_role) + _t(" • خبرة "," • Exp. ") + str(applicant.get("experience",0)) + _t(" • إنتاجية "," • Productivity ") + str(roundf(float(applicant.get("productivity",1.0))*100.0)) + "% • " + _t("رسم توظيف ","Recruitment ") + GameState.format_money(int(applicant.get("hire_cost",0))) + _t(" • راتب يومي "," • Daily salary ") + GameState.format_money(int(applicant.get("daily_salary",0)))
+			hire.disabled = (applicant_role == "manager" and roster.has("manager")) or GameState.cash_cents < int(applicant.get("hire_cost",0))
+			hire.pressed.connect(_hire_company_applicant.bind(str(company_id),str(applicant.get("applicant_id",""))))
 			card.add_child(hire)
 		var upgrade_cost := int(round(15000.0 * pow(float(int(company.get("level",1))),1.55)))
 		var upgrade := Button.new()
@@ -1322,6 +1324,9 @@ func _establish_company(property_id: String, company_name: LineEdit, brand_name:
 
 func _hire_company_employee(company_id: String, role_id: String = "worker") -> void:
 	_show_notice(_t("تم توظيف الموظف","Employee hired") if GameState.hire_company_employee(company_id,role_id) else _t("تعذر التوظيف: تحقق من الرصيد أو عدد المديرين","Hiring failed: check funds or manager limit"))
+
+func _hire_company_applicant(company_id: String, applicant_id: String) -> void:
+	_show_notice(_t("تم توظيف المرشح وتسجيل عقده الوظيفي","Applicant hired and employment contract recorded") if GameState.hire_company_applicant(company_id,applicant_id) else _t("تعذر التوظيف: ربما تم تعيين المرشح أو لا يكفي الرصيد","Hiring failed: applicant may be taken or funds are insufficient"))
 
 func _fire_company_employee(company_id: String, employee_index: int) -> void:
 	_show_notice(_t("تم إنهاء خدمة الموظف","Employee dismissed") if GameState.fire_company_employee(company_id,employee_index) else _t("تعذر إنهاء الخدمة","Could not dismiss employee"))
