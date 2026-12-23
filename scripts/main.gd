@@ -316,6 +316,8 @@ func _refresh_property_asset(property_id: String) -> void:
 			visual.material_override = instance
 			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
 	_refresh_construction_visuals(body, item)
+	if str(item.get("kind","")) == "farm":
+		_refresh_farm_visuals(property_id)
 
 func _add_construction_box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
 	var mesh_instance := MeshInstance3D.new()
