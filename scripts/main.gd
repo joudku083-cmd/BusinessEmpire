@@ -175,7 +175,11 @@ func _create_property_market_assets() -> void:
 		"small_plot":Vector3(20,0,-13),
 		"corner_shop_unit":Vector3(-26,0,2),
 		"starter_home":Vector3(88,0,2),
-		"orchard_farm":Vector3(105,0,82)
+		"orchard_farm":Vector3(105,0,82),
+		"residential_apartment":Vector3(-96,0,92),
+		"university_shop":Vector3(-96,0,-92),
+		"entertainment_venue":Vector3(96,0,-92),
+		"coastal_plot":Vector3(14,0,116)
 	}
 	for property_id in positions:
 		var property_body := StaticBody3D.new()
@@ -891,7 +895,11 @@ func _property_name(property_id: String) -> String:
 		"small_plot":_t("قطعة أرض صغيرة","Small Building Plot"),
 		"corner_shop_unit":_t("متجر شاغر","Vacant Shop Unit"),
 		"starter_home":_t("شقة سكنية صغيرة","Small Apartment"),
-		"orchard_farm":_t("مزرعة بستان","Small Orchard Farm")
+		"orchard_farm":_t("مزرعة بستان","Small Orchard Farm"),
+		"residential_apartment":_t("شقة في الضواحي","Suburban Apartment"),
+		"university_shop":_t("متجر قرب الجامعة","Campus Retail Unit"),
+		"entertainment_venue":_t("مرفق ترفيهي","Entertainment Venue"),
+		"coastal_plot":_t("أرض على الواجهة البحرية","Coastal Development Plot")
 	}.get(property_id,property_id)
 
 func _build_business_tab() -> void:
@@ -1128,7 +1136,9 @@ func _claim_mission(id: String) -> void:
 func _travel_to_district(id: String) -> void:
 	var positions := {
 		"commercial":Vector3(0,0,0),"restaurants":Vector3(34,0,0),"industrial":Vector3(-34,0,0),
-		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54),"rural":Vector3(105,0,82)
+		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54),"rural":Vector3(105,0,82),
+		"residential":Vector3(-84,0,84),"university":Vector3(-84,0,-84),
+		"entertainment":Vector3(84,0,-84),"coastal":Vector3(0,0,105)
 	}
 	camera_rig.travel_to(positions.get(id,Vector3.ZERO) + Vector3(0,0,15))
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)
@@ -1286,7 +1296,9 @@ func _district_name(id: String) -> String:
 	return {
 		"commercial":_t("الحي التجاري","Commercial District"), "restaurants":_t("حي المطاعم والترفيه","Dining & Leisure"), "industrial":_t("الحي الصناعي","Industrial District"),
 		"logistics":_t("حي الخدمات اللوجستية","Logistics District"), "real_estate":_t("حي العقارات","Real Estate District"), "technology":_t("حي التقنية","Technology District"),
-		"financial":_t("الحي المالي","Financial District"), "rural":_t("الريف والمزارع","Rural & Farms")
+		"financial":_t("الحي المالي","Financial District"), "rural":_t("الريف والمزارع","Rural & Farms"),
+		"residential":_t("الضواحي السكنية","Residential Suburbs"), "university":_t("الحي الجامعي","University Quarter"),
+		"entertainment":_t("حي الترفيه","Entertainment Quarter"), "coastal":_t("الواجهة البحرية","Coastal District")
 	}.get(id, id)
 
 func _role_name(id: String) -> String:
