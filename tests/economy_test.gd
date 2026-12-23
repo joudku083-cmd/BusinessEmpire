@@ -281,6 +281,49 @@ func _run() -> void:
 	_assert_true(int(state.get_company_operations(supply_company).inventory) > 0, "supplier delivery replenishes inventory on its scheduled day")
 	_assert_true(str(state.supplier_orders[0].status) == "delivered", "supplier order status records successful delivery")
 
+
+	# Multi-branch and warehouse logistics: ownership, capacity, atomic stock movement and persistence.
+	state.reset_for_tests()
+	state.cash_cents = 1000000
+	state.property_market.small_plot.owned = true
+	state.property_market.small_plot.stage = 2
+	_assert_true(state.establish_company("small_plot","Network Test Co","NETWORK","retail"), "create company for branch and warehouse tests")
+	var network_company := "company_1"
+	var opening_stock := int(state.get_company_operations(network_company).inventory)
+	_assert_true(state.create_company_branch(network_company,"Harbour Branch","commercial"), "open a second company branch")
+	_assert_true(state.get_company_branches(network_company).size() == 2, "company stores independent branch records")
+	_assert_true(not state.create_company_branch(network_company," ","commercial"), "blank branch names are rejected")
+	_assert_true(state.purchase_company_warehouse(network_company,"Central Storage"), "purchase a company warehouse")
+	var network_branches: Array[Dictionary] = state.get_company_branches(network_company)
+	var network_warehouses: Array[Dictionary] = state.get_company_warehouses(network_company)
+	var main_branch_id := str(network_branches[0].branch_id)
+	var warehouse_id := str(network_warehouses[0].warehouse_id)
+	var source_stock_before := int(network_branches[0].inventory)
+	var transfer_cash_before := state.cash_cents
+	_assert_true(state.place_inventory_transfer(network_company,main_branch_id,warehouse_id,10), "dispatch stock from branch to warehouse")
+	_assert_true(state.cash_cents == transfer_cash_before - 120, "transport fee is charged at dispatch")
+	_assert_true(int(state._get_logistics_node(network_company,main_branch_id).inventory) == source_stock_before - 10, "transfer immediately deducts stock from source")
+	_assert_true(state.get_pending_transfer_units(network_company,warehouse_id) == 10, "in-transit stock reserves destination capacity")
+	_assert_true(not state.place_inventory_transfer(network_company,main_branch_id,warehouse_id,999), "transfer rejects quantities above source stock and hard limit")
+	state.save_game()
+	var network_save: Dictionary = state._read_save(state.SAVE_PATH)
+	state.logistics_transfers.clear()
+	state.company_branches.clear()
+	state.company_warehouses.clear()
+	state._apply_save(network_save)
+	_assert_true(state.get_pending_transfer_units(network_company,warehouse_id) == 10, "pending logistics transfer survives save and reload")
+	_assert_true(state.advance_day(), "advance first day while logistics transfer is in transit")
+	_assert_true(int(state._get_logistics_node(network_company,warehouse_id).inventory) == 0, "transfer does not arrive before scheduled day")
+	_assert_true(state.advance_day(), "advance to logistics delivery day")
+	_assert_true(int(state._get_logistics_node(network_company,warehouse_id).inventory) == 10, "warehouse receives exactly the dispatched units")
+	_assert_true(str(state.logistics_transfers[0].status) == "delivered", "transfer status records completed delivery")
+	_assert_true(state.place_inventory_transfer(network_company,warehouse_id,main_branch_id,10), "warehouse can dispatch inventory back to a branch")
+	_assert_true(state.advance_day(), "advance first day of return transfer")
+	_assert_true(state.advance_day(), "advance to return transfer delivery")
+	_assert_true(int(state._get_logistics_node(network_company,main_branch_id).inventory) > 0, "branch receives returned warehouse stock")
+	_assert_true(state.get_company_inventory_capacity(network_company) >= opening_stock, "company capacity aggregates branches and warehouses")
+	_assert_true(state.get_company_fixed_expenses_per_day(network_company) >= 1050, "branch and warehouse daily operating costs are included in company accounts")
+
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
