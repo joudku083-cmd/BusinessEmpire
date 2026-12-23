@@ -441,7 +441,8 @@ func _create_job_sites() -> void:
 		ring.material_override = ring_material
 		waypoint.add_child(ring)
 		var arrow := MeshInstance3D.new()
-		var arrow_mesh := ConeMesh.new()
+		var arrow_mesh := CylinderMesh.new()
+		arrow_mesh.top_radius = 0.0
 		arrow_mesh.bottom_radius = 0.32
 		arrow_mesh.height = 0.8
 		arrow.mesh = arrow_mesh
