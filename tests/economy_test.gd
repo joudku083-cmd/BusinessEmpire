@@ -137,6 +137,7 @@ func _run() -> void:
 	_assert_true(state.develop_land("coastal_plot"), "complete staged coastal construction")
 	_assert_true(state.purchase_property("university_shop"), "purchase a campus retail unit")
 	_assert_true(state.purchase_property("residential_apartment"), "purchase a suburban apartment")
+	_assert_true(state.get_daily_living_cost_cents() == state.DAILY_FOOD_CENTS + state.DAILY_TRANSPORT_CENTS, "owning a home removes daily rent")
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
