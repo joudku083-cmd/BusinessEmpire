@@ -1,6 +1,6 @@
 extends Node3D
 
-const CAMERA_SCRIPT = preload("res://scripts/camera_controller.gd")
+const CAMERA_SCRIPT = preload("res://scripts/first_person_controller.gd")
 const CITY_LIFE_SCRIPT = preload("res://scripts/city_life_builder.gd")
 const CONCRETE_SHADER = preload("res://materials/stylized_concrete.gdshader")
 const BUSINESS_DATA := {
@@ -102,17 +102,21 @@ func _create_city_ground() -> void:
 	ground.material_override = material
 	ground.position.y = -0.2
 	city_root.add_child(ground)
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "WalkableCityGround"
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(240, 0.4, 240)
+	ground_collision.shape = ground_shape
+	ground_collision.position.y = -0.2
+	ground_body.add_child(ground_collision)
+	city_root.add_child(ground_body)
 
 func _create_camera() -> void:
 	camera_rig = Node3D.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.set_script(CAMERA_SCRIPT)
-	var camera := Camera3D.new()
-	camera.name = "Camera3D"
-	camera.current = true
-	camera.fov = 58.0
-	camera.position = Vector3(0, 14, 23)
-	camera_rig.add_child(camera)
+	camera_rig.position = Vector3(0, 0.1, 18)
 	add_child(camera_rig)
 
 func _create_road(at: Vector3, dimensions: Vector3) -> void:
@@ -300,6 +304,18 @@ func _create_hud() -> void:
 		panel.offset_top = 190
 		panel.offset_bottom = -14
 	root.add_child(panel)
+	panel.visible = false
+	var management_toggle := Button.new()
+	management_toggle.name = "ManagementToggle"
+	management_toggle.text = _t("القائمة","MENU")
+	management_toggle.anchor_left = 1.0
+	management_toggle.anchor_right = 1.0
+	management_toggle.offset_left = -112
+	management_toggle.offset_right = -14
+	management_toggle.offset_top = 220
+	management_toggle.offset_bottom = 266
+	management_toggle.pressed.connect(func() -> void: panel.visible = not panel.visible)
+	root.add_child(management_toggle)
 	var scroll := ScrollContainer.new()
 	scroll.name = "ManagementScroll"
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -659,7 +675,7 @@ func _travel_to_district(id: String) -> void:
 		"commercial":Vector3(0,0,0),"restaurants":Vector3(34,0,0),"industrial":Vector3(-34,0,0),
 		"logistics":Vector3(-78,0,0),"real_estate":Vector3(78,0,0),"technology":Vector3(0,0,54),"financial":Vector3(0,0,-54)
 	}
-	camera_rig.travel_to(positions.get(id,Vector3.ZERO))
+	camera_rig.travel_to(positions.get(id,Vector3.ZERO) + Vector3(0,0,15))
 	status_label.text = _t("تستكشف الآن: ", "Exploring: ") + _district_name(id)
 
 func _refresh_building_appearance(id: String) -> void:
@@ -745,7 +761,7 @@ func _show_notice(message: String) -> void:
 	notice_panel.visible = true
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
+	if event is InputEventScreenTouch and event.pressed and event.position.y < get_viewport().get_visible_rect().size.y * 0.52:
 		_pick_business(event.position)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_pick_business(event.position)
@@ -764,7 +780,7 @@ func _pick_business(screen_position: Vector2) -> void:
 		selected_business_id = id
 		_open_tab("businesses")
 		if BUSINESS_DATA.has(id):
-			camera_rig.travel_to(BUSINESS_DATA[id].position)
+			camera_rig.travel_to(BUSINESS_DATA[id].position + Vector3(0,0,14))
 			camera_rig.zoom(-4.0)
 		status_label.text = _t("النشاط المحدد: ", "Selected business: ") + _business_name(id)
 
