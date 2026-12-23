@@ -8,6 +8,8 @@ const BACKUP_PATH := "user://business_empire_save.backup.json"
 const OFFLINE_CAP_SECONDS := 8.0 * 60.0 * 60.0
 const EUR_RATE := 0.92
 const SAVE_INTERVAL := 10.0
+const JOB_WORK_DURATION_SECONDS := 12.0
+const JOB_WORK_ENERGY_COST := 18
 
 var cash_cents: int = 0
 var eur_cents: int = 0
@@ -89,6 +91,8 @@ var day_number: int = 1
 var debt_cents: int = 0
 var accepted_job_id: String = ""
 var daily_job_completed: bool = false
+var job_work_active: bool = false
+var job_work_progress_seconds: float = 0.0
 var daily_jobs: Dictionary = {}
 var owned_properties: Dictionary = {}
 var property_market: Dictionary = {
@@ -140,6 +144,19 @@ func accept_daily_job(job_id: String) -> bool:
 	_commit_change("Daily job accepted")
 	return true
 
+func start_daily_job_work(job_id: String) -> bool:
+	if accepted_job_id != job_id or not daily_jobs.has(job_id) or daily_job_completed or job_work_active:
+		return false
+	if player_energy < JOB_WORK_ENERGY_COST:
+		return false
+	job_work_active = true
+	player_energy -= JOB_WORK_ENERGY_COST
+	_commit_change("Work shift started")
+	return true
+
+func get_job_work_progress() -> float:
+	return clampf(job_work_progress_seconds / JOB_WORK_DURATION_SECONDS, 0.0, 1.0)
+
 func complete_daily_job(job_id: String) -> bool:
 	if accepted_job_id != job_id or not daily_jobs.has(job_id) or daily_job_completed:
 		return false
@@ -152,6 +169,8 @@ func complete_daily_job(job_id: String) -> bool:
 	daily_jobs[job_id] = job
 	daily_job_completed = true
 	accepted_job_id = ""
+	job_work_active = false
+	job_work_progress_seconds = 0.0
 	_commit_change("Daily work completed")
 	return true
 
@@ -335,6 +354,12 @@ func get_net_worth_cents() -> int:
 
 func _process(delta: float) -> void:
 	var profit_per_second := float(get_total_profit_per_minute()) / 60.0
+	if job_work_active:
+		job_work_progress_seconds = minf(JOB_WORK_DURATION_SECONDS, job_work_progress_seconds + delta)
+		if job_work_progress_seconds >= JOB_WORK_DURATION_SECONDS:
+			var finished_job_id := accepted_job_id
+			if complete_daily_job(finished_job_id):
+				notification_requested.emit("Daily work completed")
 	if not is_zero_approx(profit_per_second):
 		income_fractional += profit_per_second * delta
 		var earned := int(floor(income_fractional)) if income_fractional >= 0.0 else int(ceil(income_fractional))
@@ -610,6 +635,7 @@ func save_game() -> void:
 		"day_number": day_number,
 		"debt_cents": debt_cents,
 		"daily_job_completed": daily_job_completed,
+		"job_work_progress_seconds": job_work_progress_seconds,
 		"property_market": property_market,
 		"companies": companies,
 		"farm_assets": farm_assets,
@@ -678,6 +704,8 @@ func _apply_save(data: Dictionary) -> void:
 	day_number = int(data.get("day_number", 1))
 	debt_cents = int(data.get("debt_cents", 0))
 	daily_job_completed = bool(data.get("daily_job_completed", false))
+	job_work_progress_seconds = clampf(float(data.get("job_work_progress_seconds", 0.0)), 0.0, JOB_WORK_DURATION_SECONDS)
+	job_work_active = false
 	last_living_settlement_day = int(data.get("last_living_settlement_day", 0))
 	accepted_job_id = str(data.get("accepted_job_id", ""))
 	if data.get("property_market") is Dictionary:
@@ -734,6 +762,8 @@ func reset_for_tests() -> void:
 	player_energy = STARTING_ENERGY
 	accepted_job_id = ""
 	daily_job_completed = false
+	job_work_active = false
+	job_work_progress_seconds = 0.0
 	_refresh_daily_jobs()
 	companies.clear()
 	farm_assets.clear()
