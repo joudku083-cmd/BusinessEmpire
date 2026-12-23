@@ -124,7 +124,9 @@ func _build_street_furniture() -> void:
 		[Vector3(8.6, 0.0, -8.6), 1]
 	]
 	for i in range(signal_specs.size()):
-		_build_signal(signal_specs[i][0], i, int(signal_specs[i][1]))
+		var signal_position: Vector3 = signal_specs[i][0]
+		var signal_axis := int(signal_specs[i][1])
+		_build_signal(signal_position, i, signal_axis)
 
 func _build_lamp(at: Vector3, index: int) -> void:
 	_cylinder(self, "StreetLampPole_%d" % index, 0.075, 4.7, at + Vector3(0, 2.35, 0), METAL)
