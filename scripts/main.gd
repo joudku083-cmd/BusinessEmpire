@@ -294,7 +294,8 @@ func _refresh_property_asset(property_id: String) -> void:
 		if not company_id.is_empty() and GameState.companies.has(company_id):
 			sign.text = str(GameState.companies[company_id].brand).to_upper()
 		else:
-			sign.text = _property_name(property_id) + "\n" + (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
+			var status := _t("للإيجار","FOR RENT") if bool(item.owned) and int(item.get("rent",0)) > 0 else (_t("مملوك","OWNED") if bool(item.owned) else _t("للبيع","FOR SALE"))
+			sign.text = _property_name(property_id) + "\n" + status
 	var build_visuals := body.get_node_or_null("ConstructionVisuals")
 	if build_visuals != null:
 		build_visuals.queue_free()
@@ -339,8 +340,31 @@ func _refresh_property_asset(property_id: String) -> void:
 			visual.material_override = instance
 			instance.albedo_color = Color("#777d79") if bool(item.owned) else (Color("#829b70") if item.kind in ["land","farm"] else Color("#b29b7a"))
 	_refresh_construction_visuals(body, item)
+	_refresh_renovation_visuals(body, item)
 	if str(item.get("kind","")) == "farm":
 		_refresh_farm_visuals(property_id)
+
+
+func _refresh_renovation_visuals(body: Node3D, item: Dictionary) -> void:
+	var old_visuals := body.get_node_or_null("RenovationVisuals")
+	if old_visuals != null:
+		old_visuals.queue_free()
+	var stage := int(item.get("stage",0))
+	if stage <= 0 or str(item.get("kind","")) in ["land","farm"]:
+		return
+	var visuals := Node3D.new()
+	visuals.name = "RenovationVisuals"
+	body.add_child(visuals)
+	if stage >= 1:
+		_add_construction_box(visuals,"NewEntranceCanopy",Vector3(4.0,0.22,1.1),Vector3(0,3.55,3.55),Color("#8e704d"))
+		_add_construction_box(visuals,"EntranceStep",Vector3(2.1,0.18,0.8),Vector3(0,0.16,3.75),Color("#c1b6a2"))
+	if stage >= 2:
+		_add_construction_box(visuals,"UpperFacadeBand",Vector3(7.1,0.24,6.1),Vector3(0,3.85,0),Color("#d2c4ac"))
+		_add_construction_box(visuals,"SideWindowLeft",Vector3(0.12,1.25,1.35),Vector3(-3.56,2.7,0),Color("#82b9c8"))
+		_add_construction_box(visuals,"SideWindowRight",Vector3(0.12,1.25,1.35),Vector3(3.56,2.7,0),Color("#82b9c8"))
+	if stage >= 3:
+		_add_construction_box(visuals,"PremiumRoofTrim",Vector3(7.7,0.28,6.7),Vector3(0,4.7,0),Color("#465661"))
+		_add_construction_box(visuals,"BrandAccentPanel",Vector3(3.4,0.7,0.16),Vector3(0,4.35,3.15),Color("#d1ad70"))
 
 func _add_construction_box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, color: Color) -> void:
 	var mesh_instance := MeshInstance3D.new()
