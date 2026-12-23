@@ -372,7 +372,7 @@ func _create_job_sites() -> void:
 		board.position = Vector3(0,2.1,0)
 		site.add_child(board)
 		var sign := Label3D.new()
-		sign.text = _t("فرصة عمل","JOB") + "\\n" + str(job.employer)
+		sign.text = _t("فرصة عمل","JOB") + "\n" + str(job.employer)
 		sign.font_size = 22
 		sign.outline_size = 5
 		sign.outline_modulate = Color("#26333a")
