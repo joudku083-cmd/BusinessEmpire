@@ -185,6 +185,28 @@ func _build_architecture_details(building: Node3D, id: String, width: float, hei
 		_box(building,"FacadePier_%s"%str(side),Vector3(0.24,height-0.65,0.22),Vector3(side*(width*0.5-0.22),height*0.5,3.88),tint.lightened(0.34))
 		_box(building,"SideCornerTrim_%s"%str(side),Vector3(0.18,height-0.5,0.18),Vector3(side*(width*0.5-0.12),height*0.5,-3.82),tint.darkened(0.18))
 	_box(building,"EntranceStep",Vector3(3.2,0.22,0.85),Vector3(0,0.11,4.48),Color("#bcb7aa"))
+	# Layered storefront framing, warm exterior sconces and planted edges.
+	_box(building,"DoorFrameLeft",Vector3(0.16,2.38,0.22),Vector3(width*0.29-0.62,1.58,4.02),Color("#d9c9a8"))
+	_box(building,"DoorFrameRight",Vector3(0.16,2.38,0.22),Vector3(width*0.29+0.62,1.58,4.02),Color("#d9c9a8"))
+	_box(building,"StorefrontHeader",Vector3(width*0.68,0.16,0.2),Vector3(0,2.72,4.02),Color("#e7d9bb"))
+	for light_side in [-1.0,1.0]:
+		var sconce := _box(building,"FacadeSconce_%s"%str(light_side),Vector3(0.24,0.48,0.16),Vector3(light_side*(width*0.5-0.65),3.05,4.02),Color("#f4d18a"))
+		var sconce_mat := sconce.material_override as StandardMaterial3D
+		sconce_mat.emission_enabled = true
+		sconce_mat.emission = Color("#e8b967")
+		sconce_mat.emission_energy_multiplier = 0.65
+	for planter_side in [-1.0,1.0]:
+		var planter_x := planter_side*(width*0.36)
+		_box(building,"PlanterBase_%s"%str(planter_side),Vector3(1.35,0.42,0.72),Vector3(planter_x,0.42,5.25),Color("#8b7760"))
+		var shrub := MeshInstance3D.new()
+		shrub.name = "PlanterGreenery_%s"%str(planter_side)
+		var shrub_mesh := SphereMesh.new()
+		shrub_mesh.radius = 0.48
+		shrub_mesh.height = 0.72
+		shrub.mesh = shrub_mesh
+		shrub.material_override = _mat(Color("#62866a"),0.96)
+		shrub.position = Vector3(planter_x,0.92,5.25)
+		building.add_child(shrub)
 	_box(building,"SignBacking",Vector3(width*0.72,0.82,0.2),Vector3(0,3.65,4.12),tint.darkened(0.22))
 	if id in ["corner_store","fashion_shop","coffee_house","restaurant"]:
 		var awning_color := tint.lightened(0.28)
