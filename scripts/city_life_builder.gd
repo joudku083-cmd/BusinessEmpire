@@ -10,6 +10,8 @@ const LEAF := Color("#527d5d")
 var traffic_cars: Array[Node3D] = []
 var traffic_speed: Array[float] = []
 var traffic_axis: Array[int] = []
+var traffic_velocity: Array[float] = []
+var traffic_clock := 0.0
 
 func _ready() -> void:
 	_build_intersection()
@@ -18,17 +20,41 @@ func _ready() -> void:
 	_build_traffic()
 
 func _process(delta: float) -> void:
+	traffic_clock = fposmod(traffic_clock + delta, 20.0)
+	var horizontal_green := traffic_clock < 8.0
+	var vertical_green := traffic_clock >= 10.0 and traffic_clock < 18.0
 	for i in range(traffic_cars.size()):
 		var car := traffic_cars[i]
 		var axis := traffic_axis[i]
+		var coordinate := car.position.x if axis == 0 else car.position.z
+		var axis_green := horizontal_green if axis == 0 else vertical_green
+		var target_speed := traffic_speed[i]
+		# Stop before the junction on red; vehicles already inside clear it.
+		if not axis_green and coordinate <= -8.0 and coordinate > -15.0:
+			target_speed = 0.0
+		# Keep a safe following distance when several cars queue at a signal.
+		var nearest_gap := INF
+		for other_index in range(traffic_cars.size()):
+			if other_index == i or traffic_axis[other_index] != axis:
+				continue
+			var other := traffic_cars[other_index]
+			var other_coordinate := other.position.x if axis == 0 else other.position.z
+			var gap := other_coordinate - coordinate
+			if gap > 0.0 and gap < nearest_gap:
+				nearest_gap = gap
+		if nearest_gap < 7.0:
+			target_speed = minf(target_speed, maxf(0.0, (nearest_gap - 3.8) * 1.1))
+		traffic_velocity[i] = move_toward(traffic_velocity[i], target_speed, 8.0 * delta)
 		if axis == 0:
-			car.position.x += traffic_speed[i] * delta
+			car.position.x += traffic_velocity[i] * delta
 			if car.position.x > 112.0:
 				car.position.x = -112.0
+				traffic_velocity[i] = traffic_speed[i]
 		else:
-			car.position.z += traffic_speed[i] * delta
+			car.position.z += traffic_velocity[i] * delta
 			if car.position.z > 112.0:
 				car.position.z = -112.0
+				traffic_velocity[i] = traffic_speed[i]
 
 var material_cache: Dictionary = {}
 
@@ -150,6 +176,7 @@ func _build_traffic() -> void:
 		traffic_cars.append(car)
 		traffic_axis.append(axis)
 		traffic_speed.append(5.0 + float(i % 3) * 1.4)
+		traffic_velocity.append(traffic_speed[i])
 
 func _build_car_model(parent: Node3D, color: Color, index: int) -> void:
 	_box(parent, "CarBody", Vector3(3.0, 0.78, 1.42), Vector3(0, 0.72, 0), color, 0.42)
