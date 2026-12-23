@@ -67,6 +67,12 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	var settings_tab := ui_root.find_child("Tab_settings", true, false) as Button
+	if settings_tab == null or settings_tab.text != "الإعدادات":
+		push_error("Smoke test failed: performance and controls settings tab is missing.")
+		instance.queue_free()
+		quit(1)
+		return
 	var touch_root := instance.get_node_or_null("CameraRig/MovementControls/TouchControlsRoot") as Control
 	if touch_root == null:
 		push_error("Smoke test failed: mobile touch controls root is missing.")
@@ -131,6 +137,17 @@ func _run() -> void:
 			return
 	if pedestrian_layer.get_child_count() < 12:
 		push_error("Pedestrian behavior test failed: ambient population is too small.")
+		instance.queue_free()
+		quit(1)
+		return
+	if int(pedestrian_layer.get("active_population_count")) != 14:
+		push_error("Performance test failed: balanced quality should simulate fourteen active pedestrians.")
+		instance.queue_free()
+		quit(1)
+		return
+	var traffic_layer := instance.get_node_or_null("City/CityLifeAndTraffic")
+	if traffic_layer == null or int(traffic_layer.get("active_traffic_count")) != 4:
+		push_error("Performance test failed: balanced quality should simulate four active traffic vehicles.")
 		instance.queue_free()
 		quit(1)
 		return

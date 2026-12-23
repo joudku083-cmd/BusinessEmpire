@@ -324,6 +324,27 @@ func _run() -> void:
 	_assert_true(state.get_company_inventory_capacity(network_company) >= opening_stock, "company capacity aggregates branches and warehouses")
 	_assert_true(state.get_company_fixed_expenses_per_day(network_company) >= 1050, "branch and warehouse daily operating costs are included in company accounts")
 
+
+	# Mobile graphics and control preferences are bounded and persist across save reload.
+	state.set_graphics_quality("low")
+	state.set_control_sensitivity(0.02)
+	state.set_walk_speed(10.0)
+	state.set_touch_controls_enabled(false)
+	_assert_true(state.graphics_quality == "low", "graphics quality accepts supported preset")
+	_assert_true(is_equal_approx(state.control_sensitivity,0.007), "camera sensitivity is clamped to a safe upper bound")
+	_assert_true(is_equal_approx(state.walk_speed_setting,8.0) and is_equal_approx(state.sprint_speed_setting,12.0), "movement speeds are clamped to supported ranges")
+	_assert_true(not state.touch_controls_enabled, "touch control visibility preference can be disabled")
+	state.save_game()
+	var settings_save: Dictionary = state._read_save(state.SAVE_PATH)
+	state.graphics_quality = "high"
+	state.control_sensitivity = 0.0032
+	state.walk_speed_setting = 5.2
+	state.sprint_speed_setting = 7.8
+	state.touch_controls_enabled = true
+	state._apply_save(settings_save)
+	_assert_true(state.graphics_quality == "low" and not state.touch_controls_enabled, "graphics and touch preferences survive save and reload")
+	_assert_true(is_equal_approx(state.control_sensitivity,0.007) and is_equal_approx(state.walk_speed_setting,8.0), "camera and movement preferences survive save and reload")
+
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)

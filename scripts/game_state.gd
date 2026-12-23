@@ -14,6 +14,11 @@ var cash_cents: int = 0
 var eur_cents: int = 0
 var selected_currency: String = "USD"
 var language: String = "ar"
+var graphics_quality: String = "balanced"
+var control_sensitivity: float = 0.0032
+var walk_speed_setting: float = 5.2
+var sprint_speed_setting: float = 7.8
+var touch_controls_enabled: bool = true
 var player_level: int = 1
 var lifetime_earnings_cents: int = 0
 var total_businesses_bought: int = 0
@@ -1286,6 +1291,28 @@ func _compact_number(value: float) -> String:
 		return "%.1fK" % (value / 1000.0)
 	return "%.2f" % value
 
+func set_graphics_quality(quality: String) -> void:
+	if quality in ["low","balanced","high"]:
+		graphics_quality = quality
+		save_game()
+		state_changed.emit()
+
+func set_control_sensitivity(value: float) -> void:
+	control_sensitivity = clampf(value,0.0015,0.007)
+	save_game()
+	state_changed.emit()
+
+func set_walk_speed(value: float) -> void:
+	walk_speed_setting = clampf(value,3.0,8.0)
+	sprint_speed_setting = clampf(walk_speed_setting * 1.5,4.5,12.0)
+	save_game()
+	state_changed.emit()
+
+func set_touch_controls_enabled(enabled: bool) -> void:
+	touch_controls_enabled = enabled
+	save_game()
+	state_changed.emit()
+
 func set_currency(code: String) -> void:
 	if code in ["USD", "EUR"]:
 		selected_currency = code
@@ -1329,6 +1356,11 @@ func save_game() -> void:
 		"eur_cents": eur_cents,
 		"selected_currency": selected_currency,
 		"language": language,
+		"graphics_quality": graphics_quality,
+		"control_sensitivity": control_sensitivity,
+		"walk_speed_setting": walk_speed_setting,
+		"sprint_speed_setting": sprint_speed_setting,
+		"touch_controls_enabled": touch_controls_enabled,
 		"player_level": player_level,
 		"lifetime_earnings_cents": lifetime_earnings_cents,
 		"total_businesses_bought": total_businesses_bought,
@@ -1473,6 +1505,13 @@ func _apply_save(data: Dictionary) -> void:
 	language = str(data.get("language", "ar"))
 	if language not in ["ar", "en"]:
 		language = "ar"
+	graphics_quality = str(data.get("graphics_quality","balanced"))
+	if graphics_quality not in ["low","balanced","high"]:
+		graphics_quality = "balanced"
+	control_sensitivity = clampf(float(data.get("control_sensitivity",0.0032)),0.0015,0.007)
+	walk_speed_setting = clampf(float(data.get("walk_speed_setting",5.2)),3.0,8.0)
+	sprint_speed_setting = clampf(float(data.get("sprint_speed_setting",walk_speed_setting*1.5)),4.5,12.0)
+	touch_controls_enabled = bool(data.get("touch_controls_enabled",true))
 	player_level = int(data.get("player_level", 1))
 	lifetime_earnings_cents = int(data.get("lifetime_earnings_cents", 0))
 	total_businesses_bought = int(data.get("total_businesses_bought", 0))

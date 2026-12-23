@@ -41,6 +41,7 @@ func _ready() -> void:
 	_create_job_sites()
 	_create_city_life()
 	_create_hud()
+	_apply_graphics_quality()
 	GameState.state_changed.connect(_refresh_ui)
 	GameState.notification_requested.connect(_show_notice)
 	GameState._check_missions()
@@ -745,8 +746,8 @@ func _create_hud() -> void:
 	tabs.add_theme_constant_override("separation", 7)
 	tab_scroll.add_child(tabs)
 	tab_buttons.clear()
-	var tab_ids := ["jobs", "properties", "businesses", "districts", "staff", "companies", "farms", "investments", "missions"]
-	var tab_labels := [_t("العمل اليومي", "Daily Work"), _t("العقارات", "Properties"), _t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الشركات", "Companies"), _t("المزارع", "Farms"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions")]
+	var tab_ids := ["jobs", "properties", "businesses", "districts", "staff", "companies", "farms", "investments", "missions", "settings"]
+	var tab_labels := [_t("العمل اليومي", "Daily Work"), _t("العقارات", "Properties"), _t("الأعمال", "Businesses"), _t("الأحياء", "Districts"), _t("الموظفون", "Staff"), _t("الشركات", "Companies"), _t("المزارع", "Farms"), _t("الاستثمارات", "Investments"), _t("المهام", "Missions"), _t("الإعدادات", "Settings")]
 	for i in range(tab_ids.size()):
 		var button := Button.new()
 		button.name = "Tab_" + tab_ids[i]
@@ -991,6 +992,7 @@ func _refresh_ui() -> void:
 		"farms": _build_farm_tab()
 		"investments": _build_investment_tab()
 		"missions": _build_mission_tab()
+		"settings": _build_settings_tab()
 
 
 func _build_job_tab() -> void:
@@ -1632,6 +1634,106 @@ func _build_mission_tab() -> void:
 		claim.pressed.connect(_claim_mission.bind(mission_id))
 		card_content.add_child(claim)
 		_add_management_card(card_content)
+
+
+func _build_settings_tab() -> void:
+	_add_panel_title(_t("الأداء والتحكم","Performance & Controls"))
+	var intro := Label.new()
+	intro.text = _t("اضبط جودة العرض وسرعة الحركة وحساسية الكاميرا لتناسب أداء هاتفك وطريقة اللعب. الإعدادات تُحفظ تلقائياً.","Tune rendering quality, movement speed and camera sensitivity for your phone and play style. Settings are saved automatically.")
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(intro)
+	var quality_title := Label.new()
+	quality_title.text = _t("جودة الرسوميات","Graphics quality")
+	business_panel.add_child(quality_title)
+	var quality_picker := OptionButton.new()
+	quality_picker.add_item(_t("منخفضة • أفضل أداء","Low • Best performance"))
+	quality_picker.add_item(_t("متوازنة • موصى بها","Balanced • Recommended"))
+	quality_picker.add_item(_t("مرتفعة • تفاصيل أكثر","High • More detail"))
+	quality_picker.select(0 if GameState.graphics_quality == "low" else (2 if GameState.graphics_quality == "high" else 1))
+	quality_picker.item_selected.connect(_set_graphics_quality)
+	business_panel.add_child(quality_picker)
+	var quality_note := Label.new()
+	quality_note.text = _t("المنخفضة تخفّض دقة العرض ثلاثي الأبعاد وتوقف الظلال والضباب. المتوازنة توازن الأداء والجودة. المرتفعة تستخدم دقة العرض الكاملة والظلال والضباب.","Low reduces 3D render scale and disables shadows and fog. Balanced trades quality for speed. High uses full render scale, shadows and fog.")
+	quality_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(quality_note)
+	var sensitivity_title := Label.new()
+	sensitivity_title.text = _t("حساسية الكاميرا","Camera sensitivity")
+	business_panel.add_child(sensitivity_title)
+	var sensitivity := HSlider.new()
+	sensitivity.min_value = 0.0015
+	sensitivity.max_value = 0.007
+	sensitivity.step = 0.0001
+	sensitivity.value = GameState.control_sensitivity
+	sensitivity.value_changed.connect(_set_control_sensitivity)
+	business_panel.add_child(sensitivity)
+	var movement_title := Label.new()
+	movement_title.text = _t("سرعة المشي","Walking speed")
+	business_panel.add_child(movement_title)
+	var movement := HSlider.new()
+	movement.min_value = 3.0
+	movement.max_value = 8.0
+	movement.step = 0.1
+	movement.value = GameState.walk_speed_setting
+	movement.value_changed.connect(_set_walk_speed)
+	business_panel.add_child(movement)
+	var touch_toggle := CheckBox.new()
+	touch_toggle.text = _t("إظهار أزرار التحكم باللمس","Show on-screen touch controls")
+	touch_toggle.button_pressed = GameState.touch_controls_enabled
+	touch_toggle.toggled.connect(_toggle_touch_controls)
+	business_panel.add_child(touch_toggle)
+	var current := Label.new()
+	current.text = _t("المشي: %.1f • الركض: %.1f • حساسية الكاميرا: %.4f","Walk: %.1f • Sprint: %.1f • Camera sensitivity: %.4f") % [GameState.walk_speed_setting,GameState.sprint_speed_setting,GameState.control_sensitivity]
+	current.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	business_panel.add_child(current)
+
+
+func _apply_graphics_quality() -> void:
+	var quality := GameState.graphics_quality
+	var render_scale := 0.72 if quality == "low" else (1.0 if quality == "high" else 0.85)
+	get_viewport().scaling_3d_scale = render_scale
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun != null:
+		sun.shadow_enabled = quality != "low"
+		sun.directional_shadow_max_distance = 72.0 if quality == "low" else 105.0
+	var environment_node := get_node_or_null("CityEnvironment") as WorldEnvironment
+	if environment_node != null and environment_node.environment != null:
+		environment_node.environment.fog_enabled = quality == "high"
+	var pedestrian_layer := city_root.get_node_or_null("PedestrianPopulation") as Node3D if city_root != null else null
+	var pedestrian_limit := 8 if quality == "low" else (18 if quality == "high" else 14)
+	if pedestrian_layer != null:
+		pedestrian_layer.set("active_population_count",pedestrian_limit)
+		for index in range(pedestrian_layer.get_child_count()):
+			var resident := pedestrian_layer.get_child(index) as Node3D
+			resident.visible = index < pedestrian_limit
+	var traffic_layer := city_root.get_node_or_null("CityLifeAndTraffic") if city_root != null else null
+	if traffic_layer != null:
+		traffic_layer.set("active_traffic_count",3 if quality == "low" else (5 if quality == "high" else 4))
+
+
+func _set_graphics_quality(index: int) -> void:
+	var values := ["low","balanced","high"]
+	if index < 0 or index >= values.size():
+		return
+	GameState.set_graphics_quality(values[index])
+	_apply_graphics_quality()
+
+
+func _set_control_sensitivity(value: float) -> void:
+	GameState.set_control_sensitivity(value)
+	if camera_rig != null:
+		camera_rig.apply_control_settings(GameState.control_sensitivity,GameState.walk_speed_setting,GameState.sprint_speed_setting,GameState.touch_controls_enabled)
+
+
+func _set_walk_speed(value: float) -> void:
+	GameState.set_walk_speed(value)
+	if camera_rig != null:
+		camera_rig.apply_control_settings(GameState.control_sensitivity,GameState.walk_speed_setting,GameState.sprint_speed_setting,GameState.touch_controls_enabled)
+
+
+func _toggle_touch_controls(enabled: bool) -> void:
+	GameState.set_touch_controls_enabled(enabled)
+	if camera_rig != null:
+		camera_rig.apply_control_settings(GameState.control_sensitivity,GameState.walk_speed_setting,GameState.sprint_speed_setting,enabled)
 
 func _add_panel_title(value: String) -> void:
 	var title := Label.new()
