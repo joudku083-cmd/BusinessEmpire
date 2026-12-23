@@ -22,6 +22,7 @@ var hud_layer: CanvasLayer
 var status_label: Label
 var stats_label: Label
 var business_panel: VBoxContainer
+var management_panel: PanelContainer
 var selected_business_id := "corner_store"
 var active_tab := "jobs"
 var notice_label: Label
@@ -761,6 +762,7 @@ func _create_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "ManagementPanel"
+	management_panel = panel
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	if viewport_size.x < 900.0:
 		panel.anchor_left = 0.02
@@ -777,7 +779,8 @@ func _create_hud() -> void:
 		panel.offset_top = 190
 		panel.offset_bottom = -14
 	root.add_child(panel)
-	panel.visible = false
+	# On phones, show the active Daily Work section immediately.
+	panel.visible = viewport_size.x < 900.0
 	var management_toggle := Button.new()
 	management_toggle.name = "ManagementToggle"
 	management_toggle.text = _t("القائمة","MENU")
@@ -787,7 +790,10 @@ func _create_hud() -> void:
 	management_toggle.offset_right = -14
 	management_toggle.offset_top = 220
 	management_toggle.offset_bottom = 266
-	management_toggle.pressed.connect(func() -> void: panel.visible = not panel.visible)
+	management_toggle.pressed.connect(func() -> void:
+		panel.visible = not panel.visible
+		management_toggle.text = _t("إخفاء القائمة", "HIDE MENU") if panel.visible else _t("القائمة", "MENU")
+	)
 	root.add_child(management_toggle)
 	var scroll := ScrollContainer.new()
 	scroll.name = "ManagementScroll"
@@ -959,6 +965,9 @@ func _t(arabic: String, english: String) -> String:
 
 func _open_tab(tab_name: String) -> void:
 	active_tab = tab_name
+	# Reveal the content panel whenever a navigation tab is selected.
+	if management_panel != null:
+		management_panel.visible = true
 	for tab_id in tab_buttons:
 		var tab_button: Button = tab_buttons[tab_id]
 		tab_button.button_pressed = str(tab_id) == active_tab
