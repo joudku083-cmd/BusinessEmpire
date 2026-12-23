@@ -668,9 +668,11 @@ func _refresh_building_appearance(id: String) -> void:
 		return
 	var mesh := building.get_node_or_null("Facade") as MeshInstance3D
 	if mesh != null:
-		var mat := mesh.material_override as StandardMaterial3D
-		if mat != null:
-			mat.albedo_color = BUSINESS_DATA[id].color
+		var shared_mat := mesh.material_override as StandardMaterial3D
+		if shared_mat != null:
+			var instance_mat := shared_mat.duplicate() as StandardMaterial3D
+			mesh.material_override = instance_mat
+			instance_mat.albedo_color = BUSINESS_DATA[id].color
 	var builder_script = preload("res://scripts/city_asset_builder.gd")
 	var builder = builder_script.new()
 	builder.refresh_business_visuals(building, id, int(GameState.businesses[id].level), BUSINESS_DATA[id].color)
@@ -678,20 +680,29 @@ func _refresh_building_appearance(id: String) -> void:
 func _refresh_district_visual(id: String) -> void:
 	var pad := city_root.get_node_or_null("DistrictPad_" + id) as MeshInstance3D
 	if pad != null:
-		var mat := pad.material_override as StandardMaterial3D
-		mat.albedo_color = Color(0.24,0.32,0.34)
+		var shared_pad_mat := pad.material_override as StandardMaterial3D
+		if shared_pad_mat != null:
+			var pad_mat := shared_pad_mat.duplicate() as StandardMaterial3D
+			pad.material_override = pad_mat
+			pad_mat.albedo_color = Color(0.24,0.32,0.34)
 	var inset := city_root.get_node_or_null("DistrictInset_" + id) as MeshInstance3D
 	if inset != null:
-		var inset_mat := inset.material_override as StandardMaterial3D
-		inset_mat.albedo_color = Color("#c8c3ad")
+		var shared_inset_mat := inset.material_override as StandardMaterial3D
+		if shared_inset_mat != null:
+			var inset_mat := shared_inset_mat.duplicate() as StandardMaterial3D
+			inset.material_override = inset_mat
+			inset_mat.albedo_color = Color("#c8c3ad")
 	var sign := city_root.get_node_or_null("DistrictSign_" + id) as Label3D
 	if sign != null:
 		sign.text = _district_name(id)
 	for i in range(3):
 		var backdrop := city_root.get_node_or_null("Backdrop_%s_%d" % [id, i]) as MeshInstance3D
 		if backdrop != null:
-			var backdrop_mat := backdrop.material_override as StandardMaterial3D
-			backdrop_mat.albedo_color = Color("#8296a0")
+			var shared_backdrop_mat := backdrop.material_override as StandardMaterial3D
+			if shared_backdrop_mat != null:
+				var backdrop_mat := shared_backdrop_mat.duplicate() as StandardMaterial3D
+				backdrop.material_override = backdrop_mat
+				backdrop_mat.albedo_color = Color("#8296a0")
 
 func _show_notice(message: String) -> void:
 	if notice_label == null:
