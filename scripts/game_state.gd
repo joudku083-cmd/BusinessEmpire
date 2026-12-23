@@ -154,12 +154,14 @@ func advance_day() -> bool:
 		var animal_count := int(farm.get("chicken",0)) + int(farm.get("goat",0)) + int(farm.get("cow",0)) + int(farm.get("sheep",0))
 		business_income += int(farm.get("olive_tree",0)) * 150 + int(farm.get("fruit_tree",0)) * 190 + int(farm.get("chicken",0)) * 90 + int(farm.get("goat",0)) * 260 + int(farm.get("cow",0)) * 520 + int(farm.get("sheep",0)) * 310 - tree_count * 18 - animal_count * 35
 	var daily_net := rental_income + business_income
-	cash_cents += daily_net
-	lifetime_earnings_cents += maxi(0,daily_net)
-	if daily_net < 0:
-		var operating_loss := mini(cash_cents,-daily_net)
-		cash_cents -= operating_loss
-		debt_cents += -daily_net - operating_loss
+	if daily_net >= 0:
+		cash_cents += daily_net
+		lifetime_earnings_cents += daily_net
+	else:
+		var operating_loss := -daily_net
+		var loss_paid := mini(cash_cents,operating_loss)
+		cash_cents -= loss_paid
+		debt_cents += operating_loss - loss_paid
 	var due := DAILY_LIVING_COST_CENTS
 	var paid := mini(cash_cents, due)
 	cash_cents -= paid
