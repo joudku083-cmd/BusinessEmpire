@@ -228,6 +228,27 @@ func _run() -> void:
 	_assert_true(state.company_employee_profiles.company_1.is_empty(), "dismissal removes the linked employee profile")
 	state._refresh_employment_market()
 	_assert_true(state.employment_market.size() == 5, "daily applicant market is replenished with five candidates")
+	# Company sales now depend on stock, customer demand, staff capacity and supply purchases.
+	state.cash_cents = 1000000
+	var operations_before: Dictionary = state.get_company_operations("company_1")
+	_assert_true(int(operations_before.get("inventory",0)) == 24, "new retail company starts with a limited initial inventory")
+	_assert_true(state.get_company_daily_demand("company_1") > 0, "customer demand is forecast for each company")
+	_assert_true(state.get_company_units_available_for_sale("company_1") <= int(operations_before.get("inventory",0)), "sales cannot exceed available inventory")
+	var restock_cash_before: int = state.cash_cents
+	_assert_true(state.restock_company("company_1",20), "company can purchase a stock replenishment")
+	_assert_true(state.cash_cents == restock_cash_before - 20 * int(operations_before.unit_cost), "supplier payment is deducted immediately")
+	_assert_true(int(state.get_company_operations("company_1").inventory) == 44, "restocking increases available inventory")
+	var sales_forecast: int = state.get_company_revenue_per_day("company_1")
+	_assert_true(sales_forecast > 0, "daily revenue is calculated from units sold and selling price")
+	_assert_true(state.advance_day(), "company sales settle at end of day")
+	var operations_after: Dictionary = state.get_company_operations("company_1")
+	_assert_true(int(operations_after.last_units_sold) > 0, "daily settlement records completed customer sales")
+	_assert_true(int(operations_after.inventory) < 44, "completed sales reduce inventory")
+	_assert_true(int(operations_after.last_revenue) > 0, "daily sales revenue is recorded")
+	_assert_true(int(operations_after.last_cogs) > 0, "cost of goods sold is recorded separately")
+	_assert_true(int(operations_after.reputation) >= 50, "reliable stock availability protects company reputation")
+	_assert_true(state.restock_company("company_1",100), "large supplier order is accepted while capacity remains")
+	_assert_true(not state.restock_company("company_1",20), "restocking cannot exceed the inventory capacity")
 
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)

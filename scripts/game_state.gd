@@ -113,6 +113,7 @@ var property_market: Dictionary = {
 var companies: Dictionary = {}
 var company_staff: Dictionary = {}
 var company_employee_profiles: Dictionary = {}
+var company_operations: Dictionary = {}
 var employment_market: Array[Dictionary] = []
 var company_roles: Dictionary = {
 	"worker":{"name":"Worker","hire_cost":3500,"daily_salary":900,"revenue_bonus":0.0,"expense_reduction":0.0},
@@ -297,8 +298,9 @@ func advance_day() -> bool:
 	var company_revenue := 0
 	var company_expenses := 0
 	for company_id in companies:
-		company_revenue += get_company_revenue_per_day(str(company_id))
-		company_expenses += get_company_expenses_per_day(str(company_id))
+		var daily_result: Dictionary = _simulate_company_day(str(company_id))
+		company_revenue += int(daily_result.get("revenue",0))
+		company_expenses += get_company_fixed_expenses_per_day(str(company_id)) + int(daily_result.get("cogs",0))
 	var farm_revenue := 0
 	var farm_expenses := 0
 	for farm_id in farm_assets:
@@ -424,6 +426,121 @@ func renovate_property(property_id: String) -> bool:
 	_commit_change("Property renovation completed")
 	return true
 
+func _default_company_operations(activity: String) -> Dictionary:
+	var profiles := {
+		"retail":{"unit_price":900,"unit_cost":480,"base_demand":8,"inventory":24},
+		"cafe":{"unit_price":650,"unit_cost":300,"base_demand":13,"inventory":32},
+		"restaurant":{"unit_price":1400,"unit_cost":650,"base_demand":9,"inventory":24},
+		"services":{"unit_price":1100,"unit_cost":200,"base_demand":7,"inventory":20},
+		"logistics":{"unit_price":1800,"unit_cost":900,"base_demand":6,"inventory":18},
+		"workshop":{"unit_price":1600,"unit_cost":800,"base_demand":7,"inventory":20}
+	}
+	var profile: Dictionary = profiles.get(activity,profiles.retail).duplicate(true)
+	profile.merge({
+		"last_units_sold":0,
+		"last_revenue":0,
+		"last_cogs":0,
+		"stockouts":0,
+		"reputation":50,
+		"last_demand":0
+	},true)
+	return profile
+
+
+func get_company_operations(company_id: String) -> Dictionary:
+	return company_operations.get(company_id,{}).duplicate(true)
+
+
+func get_company_daily_demand(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var company: Dictionary = companies[company_id]
+	var ops: Dictionary = company_operations.get(company_id,_default_company_operations(str(company.get("activity","retail"))))
+	var base_demand := int(ops.get("base_demand",8)) * int(company.get("level",1))
+	var roster: Array = company_staff.get(company_id,[])
+	var demand_bonus := 0.0
+	for role_id in roster:
+		if str(role_id) == "sales":
+			demand_bonus += 0.22
+		elif str(role_id) == "manager":
+			demand_bonus += 0.08
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	var productivity := 1.0
+	if not profiles.is_empty():
+		var total := 0.0
+		for profile in profiles:
+			total += float(profile.get("productivity",1.0))
+		productivity = total / float(profiles.size())
+	var demand_cycle := 0.92 + float((day_number * 7 + company_id.length() * 3) % 17) / 100.0
+	var reputation_factor := 0.75 + float(int(ops.get("reputation",50))) / 200.0
+	var raw_demand := float(base_demand) * (1.0 + demand_bonus) * clampf(productivity,0.85,1.25) * demand_cycle * reputation_factor
+	var service_capacity := 8 + roster.size() * 4 + int(company.get("level",1)) * 3
+	return mini(service_capacity,maxi(1,int(round(raw_demand))))
+
+
+func get_company_units_available_for_sale(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var ops: Dictionary = company_operations.get(company_id,{})
+	return mini(int(ops.get("inventory",0)),get_company_daily_demand(company_id))
+
+
+func get_company_revenue_per_day(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var ops: Dictionary = company_operations.get(company_id,{})
+	return get_company_units_available_for_sale(company_id) * int(ops.get("unit_price",0))
+
+
+func get_company_cost_of_goods_per_day(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var ops: Dictionary = company_operations.get(company_id,{})
+	return get_company_units_available_for_sale(company_id) * int(ops.get("unit_cost",0))
+
+
+func restock_company(company_id: String, units: int = 20) -> bool:
+	if not companies.has(company_id) or units <= 0 or units > 100:
+		return false
+	var ops: Dictionary = company_operations.get(company_id,{})
+	if ops.is_empty():
+		return false
+	var current_stock := int(ops.get("inventory",0))
+	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
+	if current_stock + units > capacity:
+		return false
+	var supply_cost := units * int(ops.get("unit_cost",0))
+	if cash_cents < supply_cost:
+		return false
+	cash_cents -= supply_cost
+	ops.inventory = current_stock + units
+	company_operations[company_id] = ops
+	_commit_change("Company inventory replenished")
+	return true
+
+
+func _simulate_company_day(company_id: String) -> Dictionary:
+	var ops: Dictionary = company_operations.get(company_id,{})
+	if ops.is_empty():
+		return {"revenue":0,"cogs":0}
+	var demand := get_company_daily_demand(company_id)
+	var sold := mini(int(ops.get("inventory",0)),demand)
+	var revenue := sold * int(ops.get("unit_price",0))
+	var cogs := sold * int(ops.get("unit_cost",0))
+	ops.inventory = maxi(0,int(ops.get("inventory",0)) - sold)
+	ops.last_units_sold = sold
+	ops.last_revenue = revenue
+	ops.last_cogs = cogs
+	ops.last_demand = demand
+	if sold < demand:
+		ops.stockouts = int(ops.get("stockouts",0)) + 1
+		ops.reputation = maxi(10,int(ops.get("reputation",50)) - 2)
+	else:
+		ops.reputation = mini(100,int(ops.get("reputation",50)) + 1)
+	company_operations[company_id] = ops
+	return {"revenue":revenue,"cogs":cogs}
+
+
 func establish_company(property_id: String, company_name: String, brand_name: String, activity: String) -> bool:
 	if not property_market.has(property_id) or company_name.strip_edges().is_empty() or brand_name.strip_edges().is_empty():
 		return false
@@ -441,27 +558,12 @@ func establish_company(property_id: String, company_name: String, brand_name: St
 	var company_id := "company_%d" % (companies.size() + 1)
 	companies[company_id] = {"name":company_name.strip_edges(),"brand":brand_name.strip_edges(),"activity":activity,"property_id":property_id,"employees":0,"level":1,"revenue_per_day":int(activity_rates[activity][0]),"expenses_per_day":int(activity_rates[activity][1])}
 	company_staff[company_id] = []
+	company_operations[company_id] = _default_company_operations(activity)
 	item.company_id = company_id
 	property_market[property_id] = item
 	_commit_change("Company established")
 	return true
 
-func get_company_revenue_per_day(company_id: String) -> int:
-	if not companies.has(company_id):
-		return 0
-	var company: Dictionary = companies[company_id]
-	var bonus := 0.0
-	for role_id in company_staff.get(company_id,[]):
-		bonus += float(company_roles.get(str(role_id),{}).get("revenue_bonus",0.0))
-	var profiles: Array = company_employee_profiles.get(company_id,[])
-	var productivity_adjustment := 0.0
-	if not profiles.is_empty():
-		var productivity_total := 0.0
-		for profile in profiles:
-			productivity_total += float(profile.get("productivity",1.0))
-		var average_productivity := productivity_total / float(profiles.size())
-		productivity_adjustment = clampf((average_productivity - 1.0) * 0.20,-0.08,0.12)
-	return int(round(float(company.get("revenue_per_day",0)) * float(company.get("level",1)) * (1.0 + minf(bonus,0.65) + productivity_adjustment)))
 
 func get_company_payroll_per_day(company_id: String) -> int:
 	var total := 0
@@ -472,7 +574,7 @@ func get_company_payroll_per_day(company_id: String) -> int:
 		total += int(profile.get("daily_salary",company_roles.get(role_id,{}).get("daily_salary",0)))
 	return total
 
-func get_company_expenses_per_day(company_id: String) -> int:
+func get_company_fixed_expenses_per_day(company_id: String) -> int:
 	if not companies.has(company_id):
 		return 0
 	var company: Dictionary = companies[company_id]
@@ -481,6 +583,10 @@ func get_company_expenses_per_day(company_id: String) -> int:
 		reduction += float(company_roles.get(str(role_id),{}).get("expense_reduction",0.0))
 	var base := int(round(float(company.get("expenses_per_day",0)) * float(company.get("level",1)) * (1.0 - minf(reduction,0.4))))
 	return base + get_company_payroll_per_day(company_id)
+
+
+func get_company_expenses_per_day(company_id: String) -> int:
+	return get_company_fixed_expenses_per_day(company_id) + get_company_cost_of_goods_per_day(company_id)
 
 func get_company_profit_per_day(company_id: String) -> int:
 	return get_company_revenue_per_day(company_id) - get_company_expenses_per_day(company_id)
@@ -895,6 +1001,7 @@ func save_game() -> void:
 		"companies": companies,
 		"company_staff": company_staff,
 		"company_employee_profiles": company_employee_profiles,
+		"company_operations": company_operations,
 		"employment_market": employment_market,
 		"farm_assets": farm_assets,
 		"last_day_income_cents": last_day_income_cents,
@@ -988,6 +1095,10 @@ func _apply_save(data: Dictionary) -> void:
 		company_employee_profiles = data.company_employee_profiles.duplicate(true)
 	else:
 		company_employee_profiles.clear()
+	if data.get("company_operations") is Dictionary:
+		company_operations = data.company_operations.duplicate(true)
+	else:
+		company_operations.clear()
 	for company_id in companies:
 		if not company_staff.has(company_id):
 			company_staff[company_id] = []
@@ -1003,6 +1114,8 @@ func _apply_save(data: Dictionary) -> void:
 		company_employee_profiles[company_id] = profiles
 		companies[company_id].employees = roster.size()
 		companies[company_id]["level"] = int(companies[company_id].get("level",1))
+		if not company_operations.has(company_id):
+			company_operations[company_id] = _default_company_operations(str(companies[company_id].get("activity","retail")))
 	if data.get("employment_market") is Array:
 		employment_market.clear()
 		for applicant in data.employment_market:
@@ -1072,6 +1185,7 @@ func reset_for_tests() -> void:
 	companies.clear()
 	company_staff.clear()
 	company_employee_profiles.clear()
+	company_operations.clear()
 	_refresh_employment_market()
 	farm_assets.clear()
 	last_day_income_cents = 0
