@@ -136,12 +136,32 @@ func _process(delta: float) -> void:
 			_set_gait(index,0.0)
 			continue
 		var direction := offset.normalized()
+		var separation := _separation_force(index)
+		if separation.length_squared() > 0.001:
+			direction = (direction + separation.normalized() * 0.85).normalized()
 		person.position += direction * speeds[index] * delta
+		person.position.x = clampf(person.position.x, -114.0, 114.0)
+		person.position.z = clampf(person.position.z, -114.0, 114.0)
 		if direction.length_squared() > 0.01:
 			person.rotation.y = atan2(-direction.x, -direction.z)
 		var gait := sin(float(Time.get_ticks_msec()) * 0.007 + float(index) * 1.7) * 0.48
 		_set_gait(index,gait)
 		person.position.y = 0.12 + absf(gait) * 0.025
+
+func _separation_force(index: int) -> Vector3:
+	if index < 0 or index >= pedestrians.size():
+		return Vector3.ZERO
+	var force := Vector3.ZERO
+	var person := pedestrians[index]
+	for other_index in range(pedestrians.size()):
+		if other_index == index:
+			continue
+		var offset: Vector3 = person.position - pedestrians[other_index].position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance > 0.001 and distance < 1.45:
+			force += offset.normalized() * ((1.45 - distance) / 1.45)
+	return force
 
 func _set_gait(index: int, amount: float) -> void:
 	if index < 0 or index >= walking_parts.size():
