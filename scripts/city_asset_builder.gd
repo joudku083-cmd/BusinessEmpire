@@ -89,17 +89,17 @@ func _build_roads(root: Node3D) -> void:
 	road_v.material_override = road_material
 	# Branch roads connect the new residential, campus, leisure and rural districts.
 	var branch_roads: Array = [
-		["RoadCommercialAccess",Vector3(6,0.12,9.5),Vector3(0,-0.04,8.75)],
+		["RoadCommercialAccess",Vector3(6,0.12,9.5),Vector3(-20,-0.04,8.75)],
 		["RoadRestaurantAccess",Vector3(6,0.12,9.5),Vector3(34,-0.04,8.75)],
-		["RoadIndustrialAccess",Vector3(6,0.12,9.5),Vector3(-36,-0.04,8.75)],
-		["RoadLogisticsAccess",Vector3(6,0.12,5.5),Vector3(-70,-0.04,6.75)],
+		["RoadIndustrialAccess",Vector3(6,0.12,9.5),Vector3(-70,-0.04,8.75)],
+		["RoadLogisticsAccess",Vector3(6,0.12,5.5),Vector3(-70,-0.04,-6.75)],
 		["RoadRealEstateAccess",Vector3(6,0.12,5.5),Vector3(70,-0.04,6.75)],
 		["RoadTechnologyAccess",Vector3(6,0.12,41.5),Vector3(20,-0.04,24.75)],
 		["RoadFinancialAccess",Vector3(6,0.12,35.5),Vector3(20,-0.04,-21.75)],
 		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
 		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
 		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
-		["RoadRuralConnector",Vector3(6,0.12,9.5),Vector3(105,-0.04,86.75)]
+		["RoadRuralConnector",Vector3(6,0.12,5.5),Vector3(105,-0.04,84.75)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -161,10 +161,10 @@ func _add_box_multimesh(root: Node3D, node_name: String, box_size: Vector3, posi
 
 func _build_districts(root: Node3D, state: Node) -> void:
 	var specs := [
-		["commercial","الحي التجاري" if state.language == "ar" else "COMMERCIAL DISTRICT",Vector3(0,0,28),Color("#5d9bb2")],
+		["commercial","الحي التجاري" if state.language == "ar" else "COMMERCIAL DISTRICT",Vector3(-20,0,28),Color("#5d9bb2")],
 		["restaurants","المطاعم والترفيه" if state.language == "ar" else "DINING & LEISURE",Vector3(34,0,28),Color("#d58b54")],
-		["industrial","الحي الصناعي" if state.language == "ar" else "INDUSTRIAL DISTRICT",Vector3(-36,0,28),Color("#82966b")],
-		["logistics","الخدمات اللوجستية" if state.language == "ar" else "LOGISTICS DISTRICT",Vector3(-70,0,24),Color("#5eaaa3")],
+		["industrial","الحي الصناعي" if state.language == "ar" else "INDUSTRIAL DISTRICT",Vector3(-70,0,28),Color("#82966b")],
+		["logistics","الخدمات اللوجستية" if state.language == "ar" else "LOGISTICS DISTRICT",Vector3(-70,0,-24),Color("#5eaaa3")],
 		["real_estate","العقارات" if state.language == "ar" else "REAL ESTATE",Vector3(70,0,24),Color("#c7a96d")],
 		["technology","التقنية" if state.language == "ar" else "TECHNOLOGY",Vector3(20,0,60),Color("#779bc7")],
 		["financial","الحي المالي" if state.language == "ar" else "FINANCIAL DISTRICT",Vector3(20,0,-54),Color("#b49a65")],
@@ -218,9 +218,9 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 		"real_estate":
 			for i in range(3):
 				var h := 7.0+float(i%2)*3.0
-				_box(root,"ResidentialBlock_%d"%i,Vector3(5.2,h,5.2),origin+Vector3(-6.0+float(i)*6.0,h*0.5,10.5),Color("#d4c8b3"))
+				_box(root,"ResidentialBlock_%d"%i,Vector3(5.2,h,5.2),origin+Vector3(-6.0+float(i)*6.0,h*0.5,8.5),Color("#d4c8b3"))
 				for floor_index in range(3):
-					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,13.15),Color("#83b7c1"))
+					_box(root,"ResidentialWindow_%d_%d"%[i,floor_index],Vector3(0.85,0.9,0.08),origin+Vector3(-6.0+float(i)*6.0,h*0.35+float(floor_index)*1.8,11.15),Color("#83b7c1"))
 		"technology":
 			var technology_tower := _box(root,"TechnologyTower",Vector3(7,15,7),origin+Vector3(9,7.6,8),Color("#607e9c"))
 			technology_tower.material_override = _surface_mat(Color("#607e9c"), 0.72, 38.0)
