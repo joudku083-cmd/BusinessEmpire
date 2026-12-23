@@ -564,8 +564,6 @@ func establish_company(property_id: String, company_name: String, brand_name: St
 	_commit_change("Company established")
 	return true
 
-func get_company_revenue_per_day(company_id: String) -> int:
-	return get_company_units_available_for_sale(company_id) * int(company_operations.get(company_id,{}).get("unit_price",0))
 
 func get_company_payroll_per_day(company_id: String) -> int:
 	var total := 0
