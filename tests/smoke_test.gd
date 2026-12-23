@@ -110,6 +110,25 @@ func _run() -> void:
 			instance.queue_free()
 			quit(1)
 			return
+	var pedestrian_layer := instance.get_node_or_null("City/PedestrianPopulation") as Node3D
+	if pedestrian_layer == null:
+		push_error("World bounds test failed: pedestrian population is missing.")
+		instance.queue_free()
+		quit(1)
+		return
+	var pedestrian_waypoints: Array = pedestrian_layer.get("destinations")
+	for waypoint in pedestrian_waypoints:
+		if absf(waypoint.x) > 114.01 or absf(waypoint.z) > 114.01:
+			push_error("World bounds test failed: pedestrian route extends outside the safe city area.")
+			instance.queue_free()
+			quit(1)
+			return
+	for resident in pedestrian_layer.get_children():
+		if absf(resident.position.x) > 114.01 or absf(resident.position.z) > 114.01:
+			push_error("World bounds test failed: resident spawned outside the safe city area.")
+			instance.queue_free()
+			quit(1)
+			return
 	var player := instance.get_node("CameraRig") as CharacterBody3D
 	player.call("travel_to", Vector3(500, 0.1, -500))
 	if absf(player.global_position.x) > 117.21 or absf(player.global_position.z) > 117.21:
