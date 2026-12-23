@@ -112,6 +112,8 @@ var property_market: Dictionary = {
 }
 var companies: Dictionary = {}
 var company_staff: Dictionary = {}
+var company_employee_profiles: Dictionary = {}
+var employment_market: Array[Dictionary] = []
 var company_roles: Dictionary = {
 	"worker":{"name":"Worker","hire_cost":3500,"daily_salary":900,"revenue_bonus":0.0,"expense_reduction":0.0},
 	"sales":{"name":"Sales Specialist","hire_cost":5500,"daily_salary":1400,"revenue_bonus":0.07,"expense_reduction":0.0},
@@ -126,7 +128,42 @@ var last_day_net_cents: int = 0
 
 func _ready() -> void:
 	_refresh_daily_jobs()
+	_refresh_employment_market()
 	load_game()
+
+
+func _refresh_employment_market() -> void:
+	var first_names := ["Omar","Lina","Sami","Maya","Kareem","Nour","Rami","Dima","Tarek","Salma","Yazan","Hala","Fadi","Rana","Laith","Mira"]
+	var last_names := ["Haddad","Khalil","Saleh","Nasser","Mansour","Darwish","Hussein","Abbas","Sabbagh","Khatib","Hamwi","Barakat"]
+	var role_pool := ["worker","worker","sales","accountant","manager"]
+	employment_market.clear()
+	for index in range(role_pool.size()):
+		var role_id: String = role_pool[index]
+		var role: Dictionary = company_roles[role_id]
+		var experience := randi_range(0,5)
+		var productivity := clampf(0.88 + float(experience) * 0.035 + randf_range(0.0,0.07),0.88,1.25)
+		employment_market.append({
+			"applicant_id":"D%d_%d" % [day_number,index],
+			"name":first_names[randi_range(0,first_names.size()-1)] + " " + last_names[randi_range(0,last_names.size()-1)],
+			"role_id":role_id,
+			"experience":experience,
+			"productivity":productivity,
+			"hire_cost":int(role.hire_cost) + experience * 350,
+			"daily_salary":int(role.daily_salary) + experience * 120
+		})
+
+
+func _make_employee_profile(role_id: String, source: Dictionary = {}) -> Dictionary:
+	var names := ["Omar Haddad","Lina Khalil","Sami Saleh","Maya Nasser","Kareem Mansour","Nour Darwish","Rami Hussein","Dima Abbas"]
+	var experience := int(source.get("experience",randi_range(0,3)))
+	return {
+		"employee_id":str(source.get("applicant_id","EMP_%d_%d" % [day_number,randi()])),
+		"name":str(source.get("name",names[randi_range(0,names.size()-1)])),
+		"role_id":role_id,
+		"experience":experience,
+		"productivity":clampf(float(source.get("productivity",0.9 + float(experience)*0.035)),0.85,1.25),
+		"daily_salary":int(source.get("daily_salary",int(company_roles.get(role_id,{}).get("daily_salary",0))))
+	}
 
 
 func _refresh_daily_jobs() -> void:
@@ -300,6 +337,15 @@ func advance_day() -> bool:
 	daily_job_completed = false
 	player_energy = STARTING_ENERGY
 	_refresh_daily_jobs()
+	_refresh_employment_market()
+	for company_id in company_employee_profiles:
+		var profiles: Array = company_employee_profiles[company_id]
+		for profile_index in range(profiles.size()):
+			var profile: Dictionary = profiles[profile_index]
+			profile.experience = mini(10,int(profile.get("experience",0)) + 1)
+			profile.productivity = minf(1.25,float(profile.get("productivity",1.0)) + 0.015)
+			profiles[profile_index] = profile
+		company_employee_profiles[company_id] = profiles
 	_commit_change("Daily operating accounts and living costs settled")
 	return true
 
@@ -407,12 +453,23 @@ func get_company_revenue_per_day(company_id: String) -> int:
 	var bonus := 0.0
 	for role_id in company_staff.get(company_id,[]):
 		bonus += float(company_roles.get(str(role_id),{}).get("revenue_bonus",0.0))
-	return int(round(float(company.get("revenue_per_day",0)) * float(company.get("level",1)) * (1.0 + minf(bonus,0.65))))
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	var productivity_adjustment := 0.0
+	if not profiles.is_empty():
+		var productivity_total := 0.0
+		for profile in profiles:
+			productivity_total += float(profile.get("productivity",1.0))
+		var average_productivity := productivity_total / float(profiles.size())
+		productivity_adjustment = clampf((average_productivity - 1.0) * 0.20,-0.08,0.12)
+	return int(round(float(company.get("revenue_per_day",0)) * float(company.get("level",1)) * (1.0 + minf(bonus,0.65) + productivity_adjustment)))
 
 func get_company_payroll_per_day(company_id: String) -> int:
 	var total := 0
-	for role_id in company_staff.get(company_id,[]):
-		total += int(company_roles.get(str(role_id),{}).get("daily_salary",0))
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	for index in range(profiles.size()):
+		var profile: Dictionary = profiles[index]
+		var role_id := str(profile.get("role_id",company_staff.get(company_id,[])[index] if index < company_staff.get(company_id,[]).size() else "worker"))
+		total += int(profile.get("daily_salary",company_roles.get(role_id,{}).get("daily_salary",0)))
 	return total
 
 func get_company_expenses_per_day(company_id: String) -> int:
@@ -440,10 +497,44 @@ func hire_company_employee(company_id: String, role_id: String = "worker") -> bo
 	cash_cents -= int(role.hire_cost)
 	roster.append(role_id)
 	company_staff[company_id] = roster
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	profiles.append(_make_employee_profile(role_id,{"daily_salary":int(role.daily_salary)}))
+	company_employee_profiles[company_id] = profiles
 	var company: Dictionary = companies[company_id]
 	company.employees = roster.size()
 	companies[company_id] = company
 	_commit_change("Company employee hired: " + role_id)
+	return true
+
+
+func hire_company_applicant(company_id: String, applicant_id: String) -> bool:
+	if not companies.has(company_id) or applicant_id.is_empty():
+		return false
+	var applicant_index := -1
+	for index in range(employment_market.size()):
+		if str(employment_market[index].get("applicant_id","")) == applicant_id:
+			applicant_index = index
+			break
+	if applicant_index < 0:
+		return false
+	var applicant: Dictionary = employment_market[applicant_index]
+	var role_id := str(applicant.get("role_id","worker"))
+	if not company_roles.has(role_id) or cash_cents < int(applicant.get("hire_cost",0)):
+		return false
+	var roster: Array = company_staff.get(company_id,[])
+	if role_id == "manager" and roster.has("manager"):
+		return false
+	cash_cents -= int(applicant.hire_cost)
+	roster.append(role_id)
+	company_staff[company_id] = roster
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	profiles.append(_make_employee_profile(role_id,applicant))
+	company_employee_profiles[company_id] = profiles
+	employment_market.remove_at(applicant_index)
+	var company: Dictionary = companies[company_id]
+	company.employees = roster.size()
+	companies[company_id] = company
+	_commit_change("Applicant hired: " + applicant_id)
 	return true
 
 func fire_company_employee(company_id: String, employee_index: int) -> bool:
@@ -454,6 +545,10 @@ func fire_company_employee(company_id: String, employee_index: int) -> bool:
 		return false
 	roster.remove_at(employee_index)
 	company_staff[company_id] = roster
+	var profiles: Array = company_employee_profiles.get(company_id,[])
+	if employee_index < profiles.size():
+		profiles.remove_at(employee_index)
+	company_employee_profiles[company_id] = profiles
 	var company: Dictionary = companies[company_id]
 	company.employees = roster.size()
 	companies[company_id] = company
@@ -799,6 +894,8 @@ func save_game() -> void:
 		"property_market": property_market,
 		"companies": companies,
 		"company_staff": company_staff,
+		"company_employee_profiles": company_employee_profiles,
+		"employment_market": employment_market,
 		"farm_assets": farm_assets,
 		"last_day_income_cents": last_day_income_cents,
 		"last_day_expenses_cents": last_day_expenses_cents,
@@ -887,11 +984,34 @@ func _apply_save(data: Dictionary) -> void:
 			for employee_index in range(maxi(0,int(companies[company_id].get("employees",0)))):
 				legacy_roster.append("worker")
 			company_staff[company_id] = legacy_roster
+	if data.get("company_employee_profiles") is Dictionary:
+		company_employee_profiles = data.company_employee_profiles.duplicate(true)
+	else:
+		company_employee_profiles.clear()
 	for company_id in companies:
 		if not company_staff.has(company_id):
 			company_staff[company_id] = []
-		companies[company_id].employees = company_staff[company_id].size()
+		if not company_employee_profiles.has(company_id):
+			company_employee_profiles[company_id] = []
+		var profiles: Array = company_employee_profiles[company_id]
+		var roster: Array = company_staff[company_id]
+		while profiles.size() < roster.size():
+			var role_id := str(roster[profiles.size()])
+			profiles.append(_make_employee_profile(role_id))
+		while profiles.size() > roster.size():
+			profiles.pop_back()
+		company_employee_profiles[company_id] = profiles
+		companies[company_id].employees = roster.size()
 		companies[company_id]["level"] = int(companies[company_id].get("level",1))
+	if data.get("employment_market") is Array:
+		employment_market.clear()
+		for applicant in data.employment_market:
+			if applicant is Dictionary:
+				employment_market.append(applicant.duplicate(true))
+	else:
+		_refresh_employment_market()
+	if employment_market.is_empty():
+		_refresh_employment_market()
 	last_day_income_cents = int(data.get("last_day_income_cents",0))
 	last_day_expenses_cents = int(data.get("last_day_expenses_cents",0))
 	last_day_net_cents = int(data.get("last_day_net_cents",0))
@@ -951,6 +1071,8 @@ func reset_for_tests() -> void:
 	_refresh_daily_jobs()
 	companies.clear()
 	company_staff.clear()
+	company_employee_profiles.clear()
+	_refresh_employment_market()
 	farm_assets.clear()
 	last_day_income_cents = 0
 	last_day_expenses_cents = 0
