@@ -527,9 +527,7 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	if cash_cents < supply_cost:
 		return false
 	cash_cents -= supply_cost
-	var main_branch_id := _get_company_main_branch_id(company_id)
 	var branches: Dictionary = company_branches.get(company_id,{})
-	var main_branch: Dictionary = branches.get(main_branch_id,{})
 	main_branch["inventory"] = int(main_branch.get("inventory",0)) + units
 	branches[main_branch_id] = main_branch
 	company_branches[company_id] = branches
