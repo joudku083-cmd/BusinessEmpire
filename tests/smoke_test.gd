@@ -37,6 +37,14 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	for job_id in ["shop_assistant","construction","courier","farmhand","waiter","warehouse","campus_assistant","event_staff","coastal_vendor"]:
+		var job_site := instance.get_node_or_null("City/JobSite_" + job_id) as Node3D
+		var work_prop := job_site.get_node_or_null("WorkProp") as Node3D if job_site != null else null
+		if work_prop == null or work_prop.get_child_count() == 0:
+			push_error("Smoke test failed: recognizable workplace props are missing for " + job_id)
+			instance.queue_free()
+			quit(1)
+			return
 	if root.get_node_or_null("GameState") == null:
 		push_error("Smoke test failed: GameState autoload is missing.")
 		instance.queue_free()

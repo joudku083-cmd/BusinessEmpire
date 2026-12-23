@@ -488,6 +488,7 @@ func _create_job_sites() -> void:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.modulate = Color("#fff0cc")
 		site.add_child(sign)
+		_create_job_site_work_prop(site,str(job_id))
 		var waypoint := Node3D.new()
 		waypoint.name = "ActiveJobWaypoint"
 		waypoint.position.y = 0.2
@@ -515,6 +516,70 @@ func _create_job_sites() -> void:
 		arrow.material_override = ring_material
 		waypoint.add_child(arrow)
 		job_waypoints[str(job_id)] = waypoint
+
+func _create_job_site_work_prop(site: Node3D, job_id: String) -> void:
+	var prop := Node3D.new()
+	prop.name = "WorkProp"
+	prop.position = Vector3(1.45,0,1.0)
+	site.add_child(prop)
+	match job_id:
+		"shop_assistant":
+			_job_prop_box(prop,"StockCrate",Vector3(0.9,0.65,0.7),Vector3.ZERO,Color("#9a704a"))
+			_job_prop_box(prop,"StockBox",Vector3(0.65,0.48,0.55),Vector3(0.12,0.55,-0.05),Color("#c59b65"))
+		"construction":
+			for i in range(3):
+				_job_prop_box(prop,"ConcreteBlock_%d" % i,Vector3(0.85,0.55,0.55),Vector3(float(i)*0.58,0.28,0),Color("#929a9a"))
+		"courier":
+			_job_prop_box(prop,"ParcelLarge",Vector3(0.85,0.7,0.75),Vector3.ZERO,Color("#b68b58"))
+			_job_prop_box(prop,"ParcelSmall",Vector3(0.52,0.42,0.5),Vector3(0.18,0.55,-0.08),Color("#d0ae7c"))
+		"farmhand":
+			for i in range(3):
+				_job_prop_cylinder(prop,"Crop_%d" % i,0.16,0.85,Vector3(float(i)*0.48,0.42,0),Color("#658d4e"))
+		"waiter":
+			_job_prop_box(prop,"ServiceTable",Vector3(1.1,0.12,0.8),Vector3(0,0.82,0),Color("#76543d"))
+			_job_prop_cylinder(prop,"ServingPlate",0.24,0.045,Vector3(0,0.92,0),Color("#e6e1d3"))
+		"warehouse":
+			_job_prop_box(prop,"WarehouseCrateA",Vector3(0.9,0.75,0.8),Vector3.ZERO,Color("#9b744c"))
+			_job_prop_box(prop,"WarehouseCrateB",Vector3(0.72,0.62,0.7),Vector3(0.16,0.68,-0.12),Color("#b48b5d"))
+		"campus_assistant":
+			_job_prop_box(prop,"CampusDesk",Vector3(1.2,0.12,0.65),Vector3(0,0.78,0),Color("#795d46"))
+			_job_prop_box(prop,"CampusBook",Vector3(0.42,0.12,0.3),Vector3(-0.2,0.9,0),Color("#567b9b"))
+		"event_staff":
+			_job_prop_box(prop,"EventSpeaker",Vector3(0.58,1.05,0.45),Vector3.ZERO,Color("#343b42"))
+			_job_prop_cylinder(prop,"SpeakerCone",0.18,0.08,Vector3(0,0.12,0.24),Color("#d3b16d"))
+		"coastal_vendor":
+			_job_prop_box(prop,"MarketCounter",Vector3(1.25,0.72,0.7),Vector3(0,0.36,0),Color("#8b6446"))
+			_job_prop_box(prop,"MarketCanopy",Vector3(1.45,0.12,0.9),Vector3(0,1.15,0),Color("#d4a35f"))
+
+func _job_prop_box(parent: Node3D, node_name: String, dimensions: Vector3, at: Vector3, tint: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_instance.mesh = mesh
+	mesh_instance.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.82
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mesh_instance)
+
+func _job_prop_cylinder(parent: Node3D, node_name: String, radius: float, height: float, at: Vector3, tint: Color) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius * 1.12
+	mesh.height = height
+	mesh_instance.mesh = mesh
+	mesh_instance.position = at
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.78
+	mesh_instance.material_override = material
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mesh_instance)
 
 func _refresh_job_waypoints() -> void:
 	for job_id in job_waypoints:
