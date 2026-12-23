@@ -1698,6 +1698,16 @@ func _apply_graphics_quality() -> void:
 	var environment_node := get_node_or_null("CityEnvironment") as WorldEnvironment
 	if environment_node != null and environment_node.environment != null:
 		environment_node.environment.fog_enabled = quality == "high"
+	var pedestrian_layer := city_root.get_node_or_null("PedestrianPopulation") as Node3D if city_root != null else null
+	var pedestrian_limit := 8 if quality == "low" else (18 if quality == "high" else 14)
+	if pedestrian_layer != null:
+		pedestrian_layer.set("active_population_count",pedestrian_limit)
+		for index in range(pedestrian_layer.get_child_count()):
+			var resident := pedestrian_layer.get_child(index) as Node3D
+			resident.visible = index < pedestrian_limit
+	var traffic_layer := city_root.get_node_or_null("CityLifeAndTraffic") if city_root != null else null
+	if traffic_layer != null:
+		traffic_layer.set("active_traffic_count",3 if quality == "low" else (5 if quality == "high" else 4))
 
 
 func _set_graphics_quality(index: int) -> void:
