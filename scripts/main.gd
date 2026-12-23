@@ -778,6 +778,9 @@ func _build_job_tab() -> void:
 		elif str(job_id) == GameState.accepted_job_id:
 			action.text = _t("اذهب إلى موقع العمل ثم اضغط USE","Go to workplace, then press USE")
 			action.pressed.connect(_interact_with_target)
+		elif not GameState.is_district_unlocked(str(job.get("district","commercial"))):
+			action.text = _t("يتطلب فتح حي: ","Requires district: ") + _district_name(str(job.get("district","")))
+			action.disabled = true
 		elif not GameState.accepted_job_id.is_empty() or GameState.daily_job_completed:
 			action.text = _t("غير متاح اليوم","Unavailable today")
 			action.disabled = true
