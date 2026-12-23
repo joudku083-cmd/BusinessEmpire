@@ -97,6 +97,30 @@ func _run() -> void:
 		quit(1)
 		return
 	var city := instance.get_node("City") as Node3D
+	for boundary_side in ["North", "South", "East", "West"]:
+		var boundary := city.get_node_or_null("MapBoundary_" + boundary_side) as StaticBody3D
+		var boundary_collision := boundary.get_node_or_null("CollisionShape3D") as CollisionShape3D if boundary != null else null
+		var boundary_shape := boundary_collision.shape as BoxShape3D if boundary_collision != null else null
+		if boundary == null or boundary_shape == null or boundary_collision.disabled:
+			push_error("Map safety test failed: invisible collision boundary missing: " + boundary_side)
+			instance.queue_free()
+			quit(1)
+			return
+		if boundary.collision_layer == 0 or boundary_shape.size.y < 15.0:
+			push_error("Map safety test failed: boundary collision is not configured correctly: " + boundary_side)
+			instance.queue_free()
+			quit(1)
+			return
+	if absf(float((city.get_node("MapBoundary_West") as StaticBody3D).position.x) + 119.0) > 0.01 or absf(float((city.get_node("MapBoundary_East") as StaticBody3D).position.x) - 119.0) > 0.01:
+		push_error("Map safety test failed: east/west boundaries are not aligned with the map perimeter.")
+		instance.queue_free()
+		quit(1)
+		return
+	if absf(float((city.get_node("MapBoundary_North") as StaticBody3D).position.z) + 119.0) > 0.01 or absf(float((city.get_node("MapBoundary_South") as StaticBody3D).position.z) - 119.0) > 0.01:
+		push_error("Map safety test failed: north/south boundaries are not aligned with the map perimeter.")
+		instance.queue_free()
+		quit(1)
+		return
 	var road_meshes: Array[MeshInstance3D] = []
 	for child in city.get_children():
 		if child is MeshInstance3D and (str(child.name).begins_with("MainRoad") or str(child.name).begins_with("Road")):
