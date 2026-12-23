@@ -180,7 +180,10 @@ func _create_property_market_assets() -> void:
 		"residential_apartment":Vector3(-96,0,92),
 		"university_shop":Vector3(-96,0,-92),
 		"entertainment_venue":Vector3(96,0,-92),
-		"coastal_plot":Vector3(14,0,116)
+		"coastal_plot":Vector3(14,0,116),
+		"residential_villa":Vector3(-70,0,92),"industrial_warehouse":Vector3(-44,0,20),
+		"campus_cafe":Vector3(-70,0,-92),"coastal_guesthouse":Vector3(-16,0,116),
+		"livestock_farm":Vector3(115,0,110)
 	}
 	for property_id in positions:
 		var property_body := StaticBody3D.new()
@@ -231,7 +234,9 @@ func _create_property_market_assets() -> void:
 		collision.position.y = 2.7
 		property_body.add_child(collision)
 		_refresh_property_asset(str(property_id))
-	_refresh_farm_visuals("orchard_farm")
+	for property_id in GameState.property_market:
+		if str(GameState.property_market[property_id].kind) == "farm":
+			_refresh_farm_visuals(str(property_id))
 
 func _refresh_property_asset(property_id: String) -> void:
 	var body := city_root.get_node_or_null("Property_" + property_id) as StaticBody3D
@@ -334,7 +339,8 @@ func _refresh_farm_visuals(property_id: String) -> void:
 		return
 	var farm_root := Node3D.new()
 	farm_root.name = "FarmOwnedVisuals_" + property_id
-	farm_root.position = Vector3(105,0,82)
+	var farm_positions := {"orchard_farm":Vector3(105,0,82),"livestock_farm":Vector3(115,0,110)}
+	farm_root.position = farm_positions.get(property_id,Vector3(105,0,82))
 	city_root.add_child(farm_root)
 	var assets: Dictionary = GameState.farm_assets.get(property_id,{})
 	var tree_total := mini(24,int(assets.get("olive_tree",0))+int(assets.get("fruit_tree",0)))
@@ -1000,7 +1006,12 @@ func _property_name(property_id: String) -> String:
 		"residential_apartment":_t("شقة في الضواحي","Suburban Apartment"),
 		"university_shop":_t("متجر قرب الجامعة","Campus Retail Unit"),
 		"entertainment_venue":_t("مرفق ترفيهي","Entertainment Venue"),
-		"coastal_plot":_t("أرض على الواجهة البحرية","Coastal Development Plot")
+		"coastal_plot":_t("أرض على الواجهة البحرية","Coastal Development Plot"),
+		"residential_villa":_t("فيلا عائلية في الضواحي","Suburban Family Villa"),
+		"industrial_warehouse":_t("مستودع صناعي","Industrial Warehouse"),
+		"campus_cafe":_t("وحدة مقهى جامعي","University Cafe Unit"),
+		"coastal_guesthouse":_t("دار ضيافة ساحلية","Coastal Guesthouse"),
+		"livestock_farm":_t("مزرعة مواشٍ","Livestock Farm")
 	}.get(property_id,property_id)
 
 func _build_business_tab() -> void:
