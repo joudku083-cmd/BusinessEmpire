@@ -257,8 +257,24 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		refresh_business_visuals(building, id, int(state.businesses[id].level), tint)
 		var sign := Label3D.new()
 		sign.name = "BusinessSign"
-		sign.text = str(spec.title).to_upper()
+		var sign_title := str(spec.title)
+		if state.language == "en":
+			var english_titles := {
+				"corner_store": "NEIGHBORHOOD STORE",
+				"fashion_shop": "FASHION BOUTIQUE",
+				"coffee_house": "CITY CAFE",
+				"restaurant": "CITY RESTAURANT",
+				"factory": "PRODUCTION FACTORY",
+				"delivery_company": "DELIVERY COMPANY",
+				"hotel": "GRAND HOTEL",
+				"software_company": "SOFTWARE COMPANY",
+				"investment_firm": "INVESTMENT FIRM"
+			}
+			sign_title = str(english_titles.get(id, sign_title))
+		sign.text = sign_title.to_upper()
 		sign.font_size = 24
+		sign.outline_size = 6
+		sign.outline_modulate = Color("#26333a")
 		sign.position = Vector3(0,height+1.35,0)
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.modulate = Color("#fff3d6")
