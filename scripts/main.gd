@@ -758,7 +758,7 @@ func _build_job_tab() -> void:
 	else:
 		var active_job: Dictionary = GameState.daily_jobs.get(GameState.accepted_job_id, {})
 		var active_label := Label.new()
-		active_label.text = _t("العمل الحالي: %s — %s. اذهب إلى الموقع واضغط USE.","Active job: %s — %s. Reach the workplace and press USE.") % [str(active_job.get("title","")),str(active_job.get("employer",""))]
+		active_label.text = _t("العمل الحالي: %s — %s. اذهب إلى الموقع واضغط USE.","Active job: %s — %s. Reach the workplace and press USE.") % [_job_title(GameState.accepted_job_id),_job_employer(GameState.accepted_job_id)]
 		active_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		active_label.add_theme_color_override("font_color", Color("#e3c58f"))
 		business_panel.add_child(active_label)
@@ -766,7 +766,7 @@ func _build_job_tab() -> void:
 		var job: Dictionary = GameState.daily_jobs[job_id]
 		var card := VBoxContainer.new()
 		var title := Label.new()
-		title.text = str(job.title) + " • " + str(job.employer)
+		title.text = _job_title(str(job_id)) + " • " + _job_employer(str(job_id))
 		title.add_theme_font_size_override("font_size", 17)
 		card.add_child(title)
 		var detail := Label.new()
@@ -1392,6 +1392,32 @@ func _business_name(id: String) -> String:
 		"restaurant":_t("مطعم المدينة","City Restaurant"), "factory":_t("مصنع الإنتاج","Manufacturing Plant"), "delivery_company":_t("شركة التوصيل","Delivery Company"),
 		"hotel":_t("الفندق الكبير","Grand Hotel"), "software_company":_t("شركة البرمجيات","Software Company"), "investment_firm":_t("شركة الاستثمار","Investment Firm")
 	}.get(id, id)
+
+func _job_title(id: String) -> String:
+	return {
+		"shop_assistant":_t("مساعد متجر","Shop assistant"),
+		"construction":_t("عامل إنشاءات","Construction labourer"),
+		"courier":_t("مندوب توصيل","Food and parcel courier"),
+		"farmhand":_t("عامل مزرعة","Farm hand"),
+		"waiter":_t("مضيف مقهى ومطعم","Cafe and restaurant waiter"),
+		"warehouse":_t("عامل مستودع","Warehouse loader"),
+		"campus_assistant":_t("مساعد جامعي","Campus assistant"),
+		"event_staff":_t("طاقم فعاليات","Event crew member"),
+		"coastal_vendor":_t("مساعد سوق الواجهة البحرية","Coastal market assistant")
+	}.get(id,id)
+
+func _job_employer(id: String) -> String:
+	return {
+		"shop_assistant":_t("متاجر السوق","Market Stores"),
+		"construction":_t("أعمال المدينة","Urban Works"),
+		"courier":_t("توصيل المدينة","City Delivery"),
+		"farmhand":_t("مزرعة الوادي الأخضر","Green Valley Farm"),
+		"waiter":_t("الضيافة المركزية","Central Hospitality"),
+		"warehouse":_t("لوجستيات الشمال","North Logistics"),
+		"campus_assistant":_t("جامعة المدينة","City University"),
+		"event_staff":_t("الفعاليات الكبرى","Grand Events"),
+		"coastal_vendor":_t("سوق المرفأ","Harbour Market")
+	}.get(id,id)
 
 func _district_name(id: String) -> String:
 	return {
