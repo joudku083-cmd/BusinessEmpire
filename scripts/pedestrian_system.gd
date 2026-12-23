@@ -13,12 +13,12 @@ func _ready() -> void:
 		Vector3(22,0,7),Vector3(46,0,7),Vector3(46,0,-7),Vector3(22,0,-7),
 		Vector3(-46,0,7),Vector3(-22,0,7),Vector3(-22,0,-7),Vector3(-46,0,-7),
 		Vector3(-86,0,7),Vector3(-70,0,7),Vector3(70,0,7),Vector3(86,0,7),
-		Vector3(7,0,48),Vector3(-7,0,60),Vector3(7,0,-48),Vector3(-7,0,-60),
-		Vector3(-84,0,70),Vector3(-70,0,84),Vector3(-84,0,98),
-		Vector3(-84,0,-70),Vector3(-70,0,-84),Vector3(-84,0,-98),
+		Vector3(7,0,48),Vector3(7,0,60),Vector3(-7,0,60),Vector3(-7,0,48),Vector3(7,0,-48),Vector3(7,0,-60),Vector3(-7,0,-60),Vector3(-7,0,-48),
+		Vector3(-84,0,70),Vector3(-84,0,84),Vector3(-70,0,84),Vector3(-84,0,98),
+		Vector3(-84,0,-70),Vector3(-84,0,-84),Vector3(-70,0,-84),Vector3(-84,0,-98),
 		Vector3(84,0,-70),Vector3(70,0,-84),Vector3(84,0,-98),
-		Vector3(-8,0,105),Vector3(8,0,105),Vector3(14,0,114),
-		Vector3(95,0,82),Vector3(115,0,82),Vector3(105,0,96),Vector3(105,0,68)
+		Vector3(-8,0,105),Vector3(8,0,105),Vector3(14,0,105),Vector3(14,0,114),
+		Vector3(95,0,82),Vector3(105,0,82),Vector3(115,0,82),Vector3(105,0,96),Vector3(105,0,68)
 	]
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.22
@@ -33,15 +33,21 @@ func _ready() -> void:
 		material.albedo_color = color
 		material.roughness = 0.92
 		body_materials.append(material)
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#c89570")
+	var skin_materials: Array[StandardMaterial3D] = []
+	for skin_color in [Color("#c89570"), Color("#a97558"), Color("#e0b18a"), Color("#80563f")]:
+		var skin := StandardMaterial3D.new()
+		skin.albedo_color = skin_color
+		skin_materials.append(skin)
 	var hair_materials: Array[StandardMaterial3D] = []
 	for hair_color in [Color("#302b29"),Color("#514039"),Color("#272b30")]:
 		var hair_material := StandardMaterial3D.new()
 		hair_material.albedo_color = hair_color
 		hair_materials.append(hair_material)
-	var trousers := StandardMaterial3D.new()
-	trousers.albedo_color = Color("#394653")
+	var trousers_materials: Array[StandardMaterial3D] = []
+	for trouser_color in [Color("#394653"), Color("#55504a"), Color("#303b35"), Color("#75614b")]:
+		var trousers := StandardMaterial3D.new()
+		trousers.albedo_color = trouser_color
+		trousers_materials.append(trousers)
 	var limb_mesh := CapsuleMesh.new()
 	limb_mesh.radius = 0.085
 	limb_mesh.height = 0.72
@@ -52,12 +58,13 @@ func _ready() -> void:
 		person.position = destinations[start_index] + Vector3(0,0,0.12)
 		var body := MeshInstance3D.new()
 		body.mesh = body_mesh
-		body.material_override = body_materials[index % body_materials.size()]
+		var clothing_index := randi_range(0, body_materials.size() - 1)
+		body.material_override = body_materials[clothing_index]
 		body.position.y = 0.88
 		person.add_child(body)
 		var head := MeshInstance3D.new()
 		head.mesh = head_mesh
-		head.material_override = skin
+		head.material_override = skin_materials[randi_range(0, skin_materials.size() - 1)]
 		head.position.y = 1.55
 		person.add_child(head)
 		var hair_cap := MeshInstance3D.new()
@@ -65,27 +72,27 @@ func _ready() -> void:
 		hair_mesh.radius = 0.225
 		hair_mesh.height = 0.18
 		hair_cap.mesh = hair_mesh
-		hair_cap.material_override = hair_materials[index % hair_materials.size()]
+		hair_cap.material_override = hair_materials[randi_range(0, hair_materials.size() - 1)]
 		hair_cap.position.y = 1.73
 		person.add_child(hair_cap)
 		var left_arm := MeshInstance3D.new()
 		left_arm.mesh = limb_mesh
-		left_arm.material_override = body_materials[index % body_materials.size()]
+		left_arm.material_override = body_materials[clothing_index]
 		left_arm.position = Vector3(-0.27,1.02,0)
 		person.add_child(left_arm)
 		var right_arm := MeshInstance3D.new()
 		right_arm.mesh = limb_mesh
-		right_arm.material_override = body_materials[index % body_materials.size()]
+		right_arm.material_override = body_materials[clothing_index]
 		right_arm.position = Vector3(0.27,1.02,0)
 		person.add_child(right_arm)
 		var left_leg := MeshInstance3D.new()
 		left_leg.mesh = limb_mesh
-		left_leg.material_override = trousers
+		left_leg.material_override = trousers_materials[randi_range(0, trousers_materials.size() - 1)]
 		left_leg.position = Vector3(-0.14,0.36,0)
 		person.add_child(left_leg)
 		var right_leg := MeshInstance3D.new()
 		right_leg.mesh = limb_mesh
-		right_leg.material_override = trousers
+		right_leg.material_override = left_leg.material_override
 		right_leg.position = Vector3(0.14,0.36,0)
 		person.add_child(right_leg)
 		var shoes_material := StandardMaterial3D.new()
@@ -131,12 +138,38 @@ func _set_gait(index: int, amount: float) -> void:
 	(parts.right_arm as Node3D).rotation.z = amount * 0.72
 
 func _set_next_destination(index: int) -> void:
-	if pedestrians.is_empty() or destinations.is_empty():
+	if index < 0 or index >= pedestrians.size() or destinations.is_empty():
 		return
-	var current: Vector3 = pedestrians[index].position
-	var options: Array[int] = []
+	var person := pedestrians[index]
+	var current: Vector3 = person.position
+	var nearest_index := 0
+	var nearest_distance := INF
 	for point_index in range(destinations.size()):
-		if destinations[point_index].distance_to(current) > 4.0:
-			options.append(point_index)
-	var selected := options[randi_range(0, options.size() - 1)] if not options.is_empty() else randi_range(0, destinations.size() - 1)
-	pedestrians[index].set_meta("destination", destinations[selected])
+		var distance := Vector2(destinations[point_index].x, destinations[point_index].z).distance_to(Vector2(current.x, current.z))
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = point_index
+	var previous_index := int(person.get_meta("previous_waypoint", -1))
+	var candidates: Array[int] = []
+	for point_index in range(destinations.size()):
+		if point_index == nearest_index or point_index == previous_index:
+			continue
+		var point: Vector3 = destinations[point_index]
+		var distance := destinations[nearest_index].distance_to(point)
+		var same_sidewalk := absf(point.x - destinations[nearest_index].x) < 0.6 or absf(point.z - destinations[nearest_index].z) < 0.6
+		if same_sidewalk and distance >= 4.0 and distance <= 32.0:
+			candidates.append(point_index)
+	if candidates.is_empty():
+		for point_index in range(destinations.size()):
+			if point_index == nearest_index:
+				continue
+			var point: Vector3 = destinations[point_index]
+			var distance := destinations[nearest_index].distance_to(point)
+			if distance >= 4.0 and distance <= 20.0:
+				candidates.append(point_index)
+	if candidates.is_empty():
+		person.set_meta("destination", destinations[nearest_index])
+		return
+	var selected := candidates[randi_range(0, candidates.size() - 1)]
+	person.set_meta("previous_waypoint", nearest_index)
+	person.set_meta("destination", destinations[selected])
