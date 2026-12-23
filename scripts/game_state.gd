@@ -462,7 +462,8 @@ func get_company_daily_demand(company_id: String) -> int:
 		return 0
 	var company: Dictionary = companies[company_id]
 	var ops: Dictionary = company_operations.get(company_id,_default_company_operations(str(company.get("activity","retail"))))
-	var branch_count := maxi(1,(company_branches.get(company_id,{} ) as Dictionary).size())
+	var company_branch_data: Dictionary = company_branches.get(company_id,{})
+	var branch_count := maxi(1,company_branch_data.size())
 	var base_demand := int(round(float(int(ops.get("base_demand",8)) * int(company.get("level",1))) * (1.0 + float(branch_count - 1) * 0.45)))
 	var roster: Array = company_staff.get(company_id,[])
 	var demand_bonus := 0.0
@@ -532,7 +533,7 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	main_branch["inventory"] = int(main_branch.get("inventory",0)) + units
 	branches[main_branch_id] = main_branch
 	company_branches[company_id] = branches
-	ops.inventory = current_stock + units
+	ops.inventory = _get_company_total_inventory(company_id)
 	company_operations[company_id] = ops
 	_commit_change("Company inventory replenished")
 	return true
@@ -782,30 +783,30 @@ func purchase_company_warehouse(company_id: String, warehouse_name: String = "Ce
 func _get_logistics_node(company_id: String, node_id: String) -> Dictionary:
 	var branches: Dictionary = company_branches.get(company_id,{})
 	if branches.has(node_id):
-		var result: Dictionary = branches[node_id].duplicate(true)
-		result["node_type"] = "branch"
-		return result
+		var branch_result: Dictionary = branches[node_id].duplicate(true)
+		branch_result["node_type"] = "branch"
+		return branch_result
 	var warehouses: Dictionary = company_warehouses.get(company_id,{})
 	if warehouses.has(node_id):
-		var result: Dictionary = warehouses[node_id].duplicate(true)
-		result["node_type"] = "warehouse"
-		return result
+		var warehouse_result: Dictionary = warehouses[node_id].duplicate(true)
+		warehouse_result["node_type"] = "warehouse"
+		return warehouse_result
 	return {}
 
 
 func _set_logistics_node_inventory(company_id: String, node_id: String, new_inventory: int) -> bool:
 	var branches: Dictionary = company_branches.get(company_id,{})
 	if branches.has(node_id):
-		var item: Dictionary = branches[node_id]
-		item["inventory"] = new_inventory
-		branches[node_id] = item
+		var branch_item: Dictionary = branches[node_id]
+		branch_item["inventory"] = new_inventory
+		branches[node_id] = branch_item
 		company_branches[company_id] = branches
 		return true
 	var warehouses: Dictionary = company_warehouses.get(company_id,{})
 	if warehouses.has(node_id):
-		var item: Dictionary = warehouses[node_id]
-		item["inventory"] = new_inventory
-		warehouses[node_id] = item
+		var warehouse_item: Dictionary = warehouses[node_id]
+		warehouse_item["inventory"] = new_inventory
+		warehouses[node_id] = warehouse_item
 		company_warehouses[company_id] = warehouses
 		return true
 	return false
