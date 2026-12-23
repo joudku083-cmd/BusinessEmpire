@@ -99,6 +99,10 @@ func _run() -> void:
 	state.cash_cents = 0
 	state.businesses.corner_store.owned = false
 	state.businesses.corner_store.employees = 0
+	_assert_true(state.get_daily_living_cost_cents() == 1800, "daily living costs include rent, food and transport")
+	state.property_market.starter_home.owned = true
+	_assert_true(state.get_daily_housing_cost_cents() == 0 and state.get_daily_living_cost_cents() == 1100, "owning a home removes daily rent")
+	state.property_market.starter_home.owned = false
 	_assert_true(state.accept_daily_job("shop_assistant"), "accept one available daily job")
 	_assert_true(not state.accept_daily_job("courier"), "cannot accept multiple jobs in one day")
 	_assert_true(state.complete_daily_job("shop_assistant"), "complete accepted daily work")
