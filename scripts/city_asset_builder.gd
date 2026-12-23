@@ -190,18 +190,35 @@ func _build_lamps(root: Node3D) -> void:
 
 func _build_trees(root: Node3D) -> void:
 	var positions := [Vector3(-92,0,15),Vector3(-62,0,15),Vector3(-28,0,15),Vector3(28,0,15),Vector3(62,0,15),Vector3(92,0,15),Vector3(-92,0,-15),Vector3(-62,0,-15),Vector3(28,0,-15),Vector3(62,0,-15),Vector3(92,0,-15)]
+	var canopy_transforms: Array[Transform3D] = []
 	for i in range(positions.size()):
 		var p: Vector3 = positions[i]
 		_cyl(root,"TreeTrunk_%d"%i,0.38,2.1,p+Vector3(0,1.05,0),Color("#805b40"))
-		var crown := MeshInstance3D.new()
-		crown.name = "TreeCrown_%d"%i
-		var sphere := SphereMesh.new()
-		sphere.radius = 1.7
-		sphere.height = 3.2
-		crown.mesh = sphere
-		crown.material_override = _mat(LEAF.lightened(float(i%3)*0.08))
-		crown.position = p+Vector3(0,3,0)
-		root.add_child(crown)
+		# Three overlapping canopy clusters create a fuller silhouette with one draw batch.
+		var cluster_scale := 0.72 + float(i % 3) * 0.07
+		for cluster in range(3):
+			var offset := Vector3(
+				float(cluster - 1) * 0.78,
+				0.05 + float((cluster + i) % 2) * 0.28,
+				0.0 if cluster == 1 else (0.32 if cluster == 0 else -0.32)
+			)
+			var scale := cluster_scale if cluster == 1 else cluster_scale * 0.78
+			var basis := Basis.from_scale(Vector3(scale, scale * 0.9, scale))
+			canopy_transforms.append(Transform3D(basis, p + Vector3(0,3,0) + offset))
+	var canopy_mesh := SphereMesh.new()
+	canopy_mesh.radius = 1.45
+	canopy_mesh.height = 2.7
+	var canopy_batch := MultiMesh.new()
+	canopy_batch.transform_format = MultiMesh.TRANSFORM_3D
+	canopy_batch.mesh = canopy_mesh
+	canopy_batch.instance_count = canopy_transforms.size()
+	for index in range(canopy_transforms.size()):
+		canopy_batch.set_instance_transform(index, canopy_transforms[index])
+	var canopy_node := MultiMeshInstance3D.new()
+	canopy_node.name = "TreeCanopyBatch"
+	canopy_node.multimesh = canopy_batch
+	canopy_node.material_override = _mat(LEAF.lightened(0.08), 0.96)
+	root.add_child(canopy_node)
 
 func _build_cars(root: Node3D) -> void:
 	var specs := [[Vector3(-23,0.15,2.1),Color("#d96d59"),0.0],[Vector3(18,0.15,-2.1),Color("#e6e1d4"),180.0],[Vector3(57,0.15,2.1),Color("#5d87a8"),0.0],[Vector3(-58,0.15,-2.1),Color("#d5ad55"),180.0]]
