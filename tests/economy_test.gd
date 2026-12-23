@@ -103,6 +103,7 @@ func _run() -> void:
 	state.property_market.starter_home.owned = true
 	_assert_true(state.get_daily_housing_cost_cents() == 0 and state.get_daily_living_cost_cents() == 1100, "owning a home removes daily rent")
 	state.property_market.starter_home.owned = false
+	_assert_true(not state.accept_daily_job("courier"), "cannot accept work in a locked district")
 	_assert_true(state.accept_daily_job("shop_assistant"), "accept one available daily job")
 	_assert_true(not state.accept_daily_job("courier"), "cannot accept multiple jobs in one day")
 	_assert_true(state.complete_daily_job("shop_assistant"), "complete accepted daily work")
@@ -110,7 +111,9 @@ func _run() -> void:
 	_assert_true(not state.complete_daily_job("shop_assistant"), "daily job cannot be paid twice")
 	_assert_true(state.advance_day(), "settle living costs and advance to next day")
 	_assert_true(state.day_number == 2 and state.cash_cents == 2500, "daily living costs are deducted from wages")
-	_assert_true(state.accept_daily_job("courier"), "new daily job board is available next day")
+	state.cash_cents = 1000000000
+	_assert_true(state.unlock_district("logistics"), "unlock logistics district for courier work")
+	_assert_true(state.accept_daily_job("courier"), "new daily job board is available next day in an unlocked district")
 	_assert_true(not state.advance_day(), "cannot end day while a job is still active")
 	state.accepted_job_id = ""
 	state.cash_cents = 500000
