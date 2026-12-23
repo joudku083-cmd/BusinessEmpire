@@ -489,7 +489,10 @@ func get_company_units_available_for_sale(company_id: String) -> int:
 	if not companies.has(company_id):
 		return 0
 	var ops: Dictionary = company_operations.get(company_id,{})
-	return mini(_get_company_total_inventory(company_id),get_company_daily_demand(company_id))
+	var retail_inventory := 0
+	for branch in company_branches.get(company_id,{}).values():
+		retail_inventory += int(branch.get("inventory",0))
+	return mini(retail_inventory,get_company_daily_demand(company_id))
 
 
 func get_company_revenue_per_day(company_id: String) -> int:
@@ -512,8 +515,10 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	var ops: Dictionary = company_operations.get(company_id,{})
 	if ops.is_empty():
 		return false
-	var current_stock := _get_company_total_inventory(company_id)
-	var capacity := get_company_inventory_capacity(company_id)
+	var main_branch_id := _get_company_main_branch_id(company_id)
+	var main_branch: Dictionary = company_branches.get(company_id,{}).get(main_branch_id,{})
+	var current_stock := int(main_branch.get("inventory",0))
+	var capacity := int(main_branch.get("capacity",0))
 	var committed_stock := current_stock + get_company_pending_supply_units(company_id)
 	if committed_stock + units > capacity:
 		return false
@@ -576,8 +581,10 @@ func place_supplier_order(company_id: String, supplier_id: String, units: int) -
 	var ops: Dictionary = company_operations.get(company_id,{})
 	if ops.is_empty():
 		return false
-	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
-	var committed_stock := int(ops.get("inventory",0)) + get_company_pending_supply_units(company_id)
+	var main_branch_id := _get_company_main_branch_id(company_id)
+	var main_branch: Dictionary = company_branches.get(company_id,{}).get(main_branch_id,{})
+	var capacity := int(main_branch.get("capacity",100 + int(companies[company_id].get("level",1))*50))
+	var committed_stock := int(main_branch.get("inventory",0)) + get_company_pending_supply_units(company_id)
 	if committed_stock + units > capacity:
 		return false
 	var total_cost := units * int(selected.unit_price)
