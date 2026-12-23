@@ -180,11 +180,8 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 			_box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(0,2.7,1),Color("#9b7856"))
 			_box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(0,5.55,1),Color("#654b3e"))
 			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(0,1.8,5.1),Color("#493b32"))
-			for row in range(3):
-				for tree in range(5):
-					var tree_pos := origin+Vector3(-12.0+float(tree)*6.0,0,12.0+float(row)*6.0)
-					_cyl(root,"OrchardTrunk_%d_%d"%[row,tree],0.22,1.5,tree_pos+Vector3(0,0.75,0),Color("#805b40"))
-					_cyl(root,"OrchardCanopy_%d_%d"%[row,tree],0.95,1.2,tree_pos+Vector3(0,2.0,0),Color("#66834f"))
+			for row in range(4):
+				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
 		"financial":
 			_box(root,"FinancialTower",Vector3(9,18,8),origin+Vector3(0,9.1,1),Color("#9b8968"))
 			_box(root,"FinancialCrown",Vector3(6,1.2,5),origin+Vector3(0,18.7,1),Color("#ead7aa"))
