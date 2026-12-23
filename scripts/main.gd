@@ -266,7 +266,7 @@ func _create_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "ManagementPanel"
-	var viewport_size := get_viewport_rect().size
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
 	if viewport_size.x < 900.0:
 		panel.anchor_left = 0.02
 		panel.anchor_right = 0.98
