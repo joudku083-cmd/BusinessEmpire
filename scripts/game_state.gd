@@ -609,10 +609,6 @@ func _apply_save(data: Dictionary) -> void:
 	daily_job_completed = bool(data.get("daily_job_completed", false))
 	last_living_settlement_day = int(data.get("last_living_settlement_day", 0))
 	accepted_job_id = str(data.get("accepted_job_id", ""))
-	if not accepted_job_id.is_empty() and daily_jobs.has(accepted_job_id):
-		var saved_job: Dictionary = daily_jobs[accepted_job_id]
-		saved_job.accepted = true
-		daily_jobs[accepted_job_id] = saved_job
 	if data.get("property_market") is Dictionary:
 		property_market = _merge_saved_dictionary(property_market, data.property_market)
 	if data.get("companies") is Dictionary:
@@ -620,6 +616,10 @@ func _apply_save(data: Dictionary) -> void:
 	if data.get("farm_assets") is Dictionary:
 		farm_assets = data.farm_assets.duplicate(true)
 	_refresh_daily_jobs()
+	if not accepted_job_id.is_empty() and daily_jobs.has(accepted_job_id):
+		var saved_job: Dictionary = daily_jobs[accepted_job_id]
+		saved_job.accepted = true
+		daily_jobs[accepted_job_id] = saved_job
 	eur_cents = int(data.get("eur_cents", 0))
 	selected_currency = str(data.get("selected_currency", "USD"))
 	language = str(data.get("language", "ar"))
