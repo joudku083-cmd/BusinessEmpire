@@ -221,6 +221,7 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		if id in ["hotel","software_company","investment_firm"]:
 			_box(building,"Crown",Vector3(width*0.55,1.3,4.5),Vector3(0,height+0.8,0),Color("#f4e7ca"))
 		_add_roof_equipment(building, id, width, height)
+		refresh_business_visuals(building, id, int(state.businesses[id].level), tint)
 		var sign := Label3D.new()
 		sign.name = "BusinessSign"
 		sign.text = str(spec.title).to_upper()
@@ -235,6 +236,29 @@ func build_businesses(root: Node3D, state: Node, data: Dictionary) -> void:
 		collision.shape = shape
 		collision.position.y = height*0.5
 		building.add_child(collision)
+
+func refresh_business_visuals(building: Node3D, id: String, level: int, tint: Color) -> void:
+	# Rebuild only the upgrade-specific meshes; base architecture and collision stay intact.
+	for child in building.get_children():
+		if str(child.name).begins_with("UpgradeVisual_"):
+			building.remove_child(child)
+			child.queue_free()
+	var width := 10.0 if id in ["factory", "delivery_company"] else 8.0
+	var height := 12.0 if id in ["hotel", "software_company", "investment_firm"] else 7.0
+	if level >= 2:
+		var trim := _box(building, "UpgradeVisual_Level2Cornice", Vector3(width + 0.9, 0.22, 8.0), Vector3(0, height + 0.42, 0), Color("#e8d7b4"))
+		trim.material_override = _mat(Color("#e8d7b4"), 0.48)
+	if level >= 3:
+		_box(building, "UpgradeVisual_Level3UpperFacade", Vector3(width * 0.72, 1.65, 5.8), Vector3(0, height + 1.25, -0.15), tint.lightened(0.16))
+		_box(building, "UpgradeVisual_Level3UpperGlass", Vector3(width * 0.56, 0.82, 0.12), Vector3(0, height + 1.35, 2.78), Color("#9fcbd1"))
+	if level >= 5:
+		for side in [-1.0, 1.0]:
+			_box(building, "UpgradeVisual_Level5VerticalFin_%s" % str(side), Vector3(0.32, height + 2.0, 0.38), Vector3(side * (width * 0.5 + 0.18), (height + 1.0) * 0.5, 3.92), tint.lightened(0.34))
+		_box(building, "UpgradeVisual_Level5Terrace", Vector3(width + 1.8, 0.2, 1.35), Vector3(0, height + 2.12, 3.25), Color("#d7c7a6"))
+	if level >= 8:
+		_box(building, "UpgradeVisual_Level8Penthouse", Vector3(width * 0.48, 1.8, 4.2), Vector3(0, height + 3.0, -0.4), tint.darkened(0.08))
+		_box(building, "UpgradeVisual_Level8PenthouseGlass", Vector3(width * 0.4, 0.9, 0.12), Vector3(0, height + 3.0, 1.72), Color("#b5dce0"))
+		_box(building, "UpgradeVisual_Level8RoofCrown", Vector3(width * 0.62, 0.22, 4.5), Vector3(0, height + 4.02, -0.4), Color("#e6d4ad"))
 
 func _build_architecture_details(building: Node3D, id: String, width: float, height: float, tint: Color) -> void:
 	# Vertical pilasters and corner trims give each facade a readable silhouette.
