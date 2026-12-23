@@ -11,8 +11,8 @@ const BUSINESS_DATA := {
 	"restaurant": {"title":"مطعم المدينة","district":"restaurants","position":Vector3(44,0,20),"color":Color(0.72,0.28,0.22)},
 	"factory": {"title":"مصنع الإنتاج","district":"industrial","position":Vector3(-44,0,20),"color":Color(0.48,0.62,0.43)},
 	"delivery_company": {"title":"شركة التوصيل","district":"logistics","position":Vector3(-62,0,24),"color":Color(0.34,0.60,0.60)},
-	"hotel": {"title":"الفندق الكبير","district":"real_estate","position":Vector3(62,0,24),"color":Color(0.70,0.62,0.40)},
-	"software_company": {"title":"شركة البرمجيات","district":"technology","position":Vector3(20,0,54),"color":Color(0.30,0.52,0.78)},
+	"hotel": {"title":"الفندق الكبير","district":"real_estate","position":Vector3(70,0,24),"color":Color(0.70,0.62,0.40)},
+	"software_company": {"title":"شركة البرمجيات","district":"technology","position":Vector3(20,0,60),"color":Color(0.30,0.52,0.78)},
 	"investment_firm": {"title":"شركة الاستثمار","district":"financial","position":Vector3(20,0,-54),"color":Color(0.68,0.56,0.30)}
 }
 
@@ -175,7 +175,7 @@ func _create_property_market_assets() -> void:
 	var positions := {
 		"small_plot":Vector3(12,0,43),
 		"corner_shop_unit":Vector3(-20,0,43),
-		"starter_home":Vector3(62,0,40),
+		"starter_home":Vector3(70,0,40),
 		"orchard_farm":Vector3(94,0,112),
 		"residential_apartment":Vector3(-44,0,62),
 		"university_shop":Vector3(-44,0,-62),
@@ -1395,7 +1395,7 @@ func _claim_mission(id: String) -> void:
 func _travel_to_district(id: String) -> void:
 	var positions := {
 		"commercial":Vector3(0,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-36,0,28),
-		"logistics":Vector3(-62,0,24),"real_estate":Vector3(62,0,24),"technology":Vector3(20,0,54),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,106),
+		"logistics":Vector3(-62,0,24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,106),
 		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
 		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
