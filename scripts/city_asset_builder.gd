@@ -99,7 +99,7 @@ func _build_roads(root: Node3D) -> void:
 		["RoadResidentialConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,62)],
 		["RoadUniversityConnector",Vector3(9.5,0.12,6),Vector3(-79.25,-0.04,-62)],
 		["RoadEntertainmentConnector",Vector3(9.5,0.12,6),Vector3(79.25,-0.04,-62)],
-		["RoadRuralConnector",Vector3(6,0.12,5.5),Vector3(105,-0.04,84.75)]
+		["RoadRuralConnector",Vector3(6,0.12,5.5),Vector3(115,-0.04,84.75)]
 	]
 	for branch in branch_roads:
 		var branch_mesh: MeshInstance3D = _box(root,str(branch[0]),branch[1],branch[2],ROAD)
@@ -227,11 +227,11 @@ func _build_district_landmarks(root: Node3D, id: String, origin: Vector3, tint: 
 			for floor_index in range(6):
 				_box(root,"TechnologyLightBand_%d"%floor_index,Vector3(7.15,0.12,7.15),origin+Vector3(9,2.2+float(floor_index)*2.1,8),Color("#9bd5df"))
 		"rural":
-			var barn := _box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(0,2.7,1),Color("#9b7856"))
+			var barn := _box(root,"FarmBarn",Vector3(12,5.2,8),origin+Vector3(-17,2.7,3),Color("#9b7856"))
 			barn.material_override = _surface_mat(Color("#9b7856"), 0.9, 32.0)
-			var barn_roof := _box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(0,5.55,1),Color("#654b3e"))
+			var barn_roof := _box(root,"FarmBarnRoof",Vector3(13,0.65,9),origin+Vector3(-17,5.55,3),Color("#654b3e"))
 			barn_roof.material_override = _surface_mat(Color("#654b3e"), 0.94, 40.0)
-			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(0,1.8,5.1),Color("#493b32"))
+			_box(root,"FarmBarnDoor",Vector3(3.2,3.2,0.18),origin+Vector3(-17,1.8,7.1),Color("#493b32"))
 			for row in range(4):
 				_box(root,"FarmFurrow_%d"%row,Vector3(24,0.08,0.7),origin+Vector3(0,0.12,10.0+float(row)*2.1),Color("#786a4c"))
 		"residential":
