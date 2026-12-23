@@ -24,12 +24,14 @@ func _ready() -> void:
 	collision.shape = capsule
 	collision.position.y = 0.9
 	add_child(collision)
-	camera = Camera3D.new()
-	camera.name = "Camera3D"
+	camera = get_node_or_null("Camera3D") as Camera3D
+	if camera == null:
+		camera = Camera3D.new()
+		camera.name = "Camera3D"
+		add_child(camera)
 	camera.position = Vector3(0, 1.62, 0)
 	camera.current = true
 	camera.fov = 78.0
-	add_child(camera)
 	floor_snap_length = 0.25
 	_create_touch_controls()
 
