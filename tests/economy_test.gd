@@ -299,7 +299,7 @@ func _run() -> void:
 	var main_branch_id := str(network_branches[0].branch_id)
 	var warehouse_id := str(network_warehouses[0].warehouse_id)
 	var source_stock_before := int(network_branches[0].inventory)
-	var transfer_cash_before := state.cash_cents
+	var transfer_cash_before: int = state.cash_cents
 	_assert_true(state.place_inventory_transfer(network_company,main_branch_id,warehouse_id,10), "dispatch stock from branch to warehouse")
 	_assert_true(state.cash_cents == transfer_cash_before - 120, "transport fee is charged at dispatch")
 	_assert_true(int(state._get_logistics_node(network_company,main_branch_id).inventory) == source_stock_before - 10, "transfer immediately deducts stock from source")
