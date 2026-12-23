@@ -15,11 +15,11 @@ func _ready() -> void:
 		Vector3(-46,0,7),Vector3(-22,0,7),Vector3(-22,0,-7),Vector3(-46,0,-7),
 		Vector3(-86,0,7),Vector3(-70,0,7),Vector3(70,0,7),Vector3(86,0,7),
 		Vector3(7,0,48),Vector3(7,0,60),Vector3(-7,0,60),Vector3(-7,0,48),Vector3(7,0,-48),Vector3(7,0,-60),Vector3(-7,0,-60),Vector3(-7,0,-48),
-		Vector3(-84,0,70),Vector3(-84,0,84),Vector3(-70,0,84),Vector3(-84,0,98),
-		Vector3(-84,0,-70),Vector3(-84,0,-84),Vector3(-70,0,-84),Vector3(-84,0,-98),
-		Vector3(84,0,-70),Vector3(70,0,-84),Vector3(84,0,-98),
-		Vector3(-8,0,105),Vector3(8,0,105),Vector3(14,0,105),Vector3(14,0,114),
-		Vector3(95,0,82),Vector3(105,0,82),Vector3(115,0,82),Vector3(105,0,96),Vector3(105,0,68)
+		Vector3(-72,0,48),Vector3(-48,0,48),Vector3(-48,0,62),Vector3(-72,0,62),Vector3(-72,0,76),Vector3(-60,0,76),Vector3(-48,0,76),
+		Vector3(-72,0,-50),Vector3(-48,0,-50),Vector3(-48,0,-70),Vector3(-72,0,-70),Vector3(-60,0,-52),Vector3(-60,0,-76),
+		Vector3(48,0,-52),Vector3(72,0,-52),Vector3(72,0,-70),Vector3(48,0,-70),
+		Vector3(18,0,98),Vector3(42,0,98),Vector3(42,0,112),Vector3(18,0,112),
+		Vector3(90,0,96),Vector3(120,0,96),Vector3(120,0,116),Vector3(90,0,116)
 	]
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.22
