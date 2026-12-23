@@ -1213,6 +1213,55 @@ func _build_company_tab() -> void:
 			supplier_order.disabled = GameState.cash_cents < minimum_units * int(offer.get("unit_price",0)) or int(operations.get("inventory",0)) + GameState.get_company_pending_supply_units(str(company_id)) + minimum_units > 100 + int(company.get("level",1)) * 50
 			supplier_order.pressed.connect(_order_company_supply.bind(str(company_id),str(offer.get("id","")),minimum_units))
 			card.add_child(supplier_order)
+		var branch_title := Label.new()
+		branch_title.text = _t("الفروع والمستودعات • مخزون منفصل لكل موقع","Branches & warehouses • independent stock by location")
+		card.add_child(branch_title)
+		for branch in GameState.get_company_branches(str(company_id)):
+			var branch_label := Label.new()
+			branch_label.text = str(branch.get("name","Branch")) + " • " + str(branch.get("district","")) + " • " + _t("المخزون ","Stock ") + str(branch.get("inventory",0)) + "/" + str(branch.get("capacity",0)) + " • " + _t("المبيعات السابقة ","Last sales ") + str(branch.get("last_units_sold",0)) + " • " + _t("السمعة ","Reputation ") + str(branch.get("reputation",50))
+			branch_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			card.add_child(branch_label)
+		var branch_actions := HBoxContainer.new()
+		var district_picker := OptionButton.new()
+		for district_id in GameState.districts:
+			if GameState.is_district_unlocked(str(district_id)):
+				district_picker.add_item(_district_name(str(district_id)))
+				district_picker.set_item_metadata(district_picker.item_count-1,str(district_id))
+		branch_actions.add_child(district_picker)
+		var create_branch := Button.new()
+		create_branch.text = _t("افتتاح فرع • 45,000","Open branch • 45,000")
+		create_branch.disabled = GameState.cash_cents < 45000 or GameState.get_company_branches(str(company_id)).size() >= 8
+		create_branch.pressed.connect(_create_company_branch.bind(str(company_id),district_picker))
+		branch_actions.add_child(create_branch)
+		card.add_child(branch_actions)
+		var warehouse_actions := HBoxContainer.new()
+		var warehouse_button := Button.new()
+		warehouse_button.text = _t("شراء مستودع • 80,000","Buy warehouse • 80,000")
+		warehouse_button.disabled = GameState.cash_cents < 80000 or GameState.get_company_warehouses(str(company_id)).size() >= 5
+		warehouse_button.pressed.connect(_purchase_company_warehouse.bind(str(company_id)))
+		warehouse_actions.add_child(warehouse_button)
+		var warehouses := GameState.get_company_warehouses(str(company_id))
+		if not warehouses.is_empty():
+			var warehouse: Dictionary = warehouses[0]
+			var warehouse_label := Label.new()
+			warehouse_label.text = str(warehouse.get("name","Warehouse")) + " • " + _t("مخزون ","Stock ") + str(warehouse.get("inventory",0)) + "/" + str(warehouse.get("capacity",0)) + " • " + _t("صيانة يومية ","Daily upkeep ") + GameState.format_money(int(warehouse.get("daily_maintenance",0)))
+			warehouse_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			card.add_child(warehouse_label)
+			var main_branches := GameState.get_company_branches(str(company_id))
+			if not main_branches.is_empty():
+				var main_id := str(main_branches[0].get("branch_id","branch_1"))
+				var warehouse_id := str(warehouse.get("warehouse_id","warehouse_1"))
+				var to_warehouse := Button.new()
+				to_warehouse.text = _t("نقل 10 وحدات من الفرع إلى المستودع","Transfer 10 units: branch → warehouse")
+				to_warehouse.disabled = int(main_branches[0].get("inventory",0)) < 10 or int(warehouse.get("capacity",0))-int(warehouse.get("inventory",0))-GameState.get_pending_transfer_units(str(company_id),warehouse_id) < 10
+				to_warehouse.pressed.connect(_transfer_company_inventory.bind(str(company_id),main_id,warehouse_id,10))
+				card.add_child(to_warehouse)
+				var from_warehouse := Button.new()
+				from_warehouse.text = _t("نقل 10 وحدات من المستودع إلى الفرع","Transfer 10 units: warehouse → branch")
+				from_warehouse.disabled = int(warehouse.get("inventory",0)) < 10
+				from_warehouse.pressed.connect(_transfer_company_inventory.bind(str(company_id),warehouse_id,main_id,10))
+				card.add_child(from_warehouse)
+		card.add_child(warehouse_actions)
 		var upgrade_cost := int(round(15000.0 * pow(float(int(company.get("level",1))),1.55)))
 		var upgrade := Button.new()
 		upgrade.text = _t("تطوير الشركة • ","Upgrade company • ") + GameState.format_money(upgrade_cost)
@@ -1349,6 +1398,18 @@ func _fire_company_employee(company_id: String, employee_index: int) -> void:
 
 func _restock_company(company_id: String, units: int = 20) -> void:
 	_show_notice(_t("تم توريد المخزون إلى الشركة","Company inventory replenished") if GameState.restock_company(company_id,units) else _t("تعذر التوريد: تحقق من الرصيد أو سعة المخزون","Restock failed: check funds or inventory capacity"))
+
+func _create_company_branch(company_id: String, district_picker: OptionButton) -> void:
+	var district := str(district_picker.get_item_metadata(district_picker.selected)) if district_picker.item_count > 0 else "commercial"
+	var branch_name := "Branch %d" % (GameState.get_company_branches(company_id).size()+1)
+	_show_notice(_t("تم افتتاح الفرع الجديد","New branch opened") if GameState.create_company_branch(company_id,branch_name,district) else _t("تعذر افتتاح الفرع: تحقق من الرصيد والحي","Branch opening failed: check funds and district"))
+
+func _purchase_company_warehouse(company_id: String) -> void:
+	var warehouse_name := "Warehouse %d" % (GameState.get_company_warehouses(company_id).size()+1)
+	_show_notice(_t("تم شراء المستودع","Warehouse purchased") if GameState.purchase_company_warehouse(company_id,warehouse_name) else _t("تعذر شراء المستودع","Warehouse purchase failed"))
+
+func _transfer_company_inventory(company_id: String, from_node_id: String, to_node_id: String, units: int) -> void:
+	_show_notice(_t("تم إرسال شحنة المخزون وتخصيص كلفة النقل","Inventory shipment dispatched and transport fee charged") if GameState.place_inventory_transfer(company_id,from_node_id,to_node_id,units) else _t("تعذر نقل المخزون: تحقق من الكمية والسعة والرصيد","Transfer failed: check stock, capacity and cash"))
 
 func _order_company_supply(company_id: String, supplier_id: String, units: int) -> void:
 	var success := GameState.place_supplier_order(company_id,supplier_id,units)

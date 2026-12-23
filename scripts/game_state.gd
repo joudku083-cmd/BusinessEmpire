@@ -115,6 +115,9 @@ var company_staff: Dictionary = {}
 var company_employee_profiles: Dictionary = {}
 var company_operations: Dictionary = {}
 var supplier_orders: Array[Dictionary] = []
+var company_branches: Dictionary = {}
+var company_warehouses: Dictionary = {}
+var logistics_transfers: Array[Dictionary] = []
 var employment_market: Array[Dictionary] = []
 var company_roles: Dictionary = {
 	"worker":{"name":"Worker","hire_cost":3500,"daily_salary":900,"revenue_bonus":0.0,"expense_reduction":0.0},
@@ -293,6 +296,7 @@ func advance_day() -> bool:
 	if not accepted_job_id.is_empty():
 		return false
 	_deliver_due_supplier_orders()
+	_deliver_due_logistics_transfers()
 	var rental_income := 0
 	var property_maintenance := get_total_property_maintenance_cents()
 	for property_id in property_market:
@@ -458,7 +462,9 @@ func get_company_daily_demand(company_id: String) -> int:
 		return 0
 	var company: Dictionary = companies[company_id]
 	var ops: Dictionary = company_operations.get(company_id,_default_company_operations(str(company.get("activity","retail"))))
-	var base_demand := int(ops.get("base_demand",8)) * int(company.get("level",1))
+	var company_branch_data: Dictionary = company_branches.get(company_id,{})
+	var branch_count := maxi(1,company_branch_data.size())
+	var base_demand := int(round(float(int(ops.get("base_demand",8)) * int(company.get("level",1))) * (1.0 + float(branch_count - 1) * 0.45)))
 	var roster: Array = company_staff.get(company_id,[])
 	var demand_bonus := 0.0
 	for role_id in roster:
@@ -484,7 +490,10 @@ func get_company_units_available_for_sale(company_id: String) -> int:
 	if not companies.has(company_id):
 		return 0
 	var ops: Dictionary = company_operations.get(company_id,{})
-	return mini(int(ops.get("inventory",0)),get_company_daily_demand(company_id))
+	var retail_inventory := 0
+	for branch in company_branches.get(company_id,{}).values():
+		retail_inventory += int(branch.get("inventory",0))
+	return mini(retail_inventory,get_company_daily_demand(company_id))
 
 
 func get_company_revenue_per_day(company_id: String) -> int:
@@ -507,8 +516,10 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	var ops: Dictionary = company_operations.get(company_id,{})
 	if ops.is_empty():
 		return false
-	var current_stock := int(ops.get("inventory",0))
-	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
+	var main_branch_id := _get_company_main_branch_id(company_id)
+	var main_branch: Dictionary = company_branches.get(company_id,{}).get(main_branch_id,{})
+	var current_stock := int(main_branch.get("inventory",0))
+	var capacity := int(main_branch.get("capacity",0))
 	var committed_stock := current_stock + get_company_pending_supply_units(company_id)
 	if committed_stock + units > capacity:
 		return false
@@ -516,7 +527,11 @@ func restock_company(company_id: String, units: int = 20) -> bool:
 	if cash_cents < supply_cost:
 		return false
 	cash_cents -= supply_cost
-	ops.inventory = current_stock + units
+	var branches: Dictionary = company_branches.get(company_id,{})
+	main_branch["inventory"] = int(main_branch.get("inventory",0)) + units
+	branches[main_branch_id] = main_branch
+	company_branches[company_id] = branches
+	ops.inventory = _get_company_total_inventory(company_id)
 	company_operations[company_id] = ops
 	_commit_change("Company inventory replenished")
 	return true
@@ -565,8 +580,10 @@ func place_supplier_order(company_id: String, supplier_id: String, units: int) -
 	var ops: Dictionary = company_operations.get(company_id,{})
 	if ops.is_empty():
 		return false
-	var capacity := 100 + int(companies[company_id].get("level",1)) * 50
-	var committed_stock := int(ops.get("inventory",0)) + get_company_pending_supply_units(company_id)
+	var main_branch_id := _get_company_main_branch_id(company_id)
+	var main_branch: Dictionary = company_branches.get(company_id,{}).get(main_branch_id,{})
+	var capacity := int(main_branch.get("capacity",100 + int(companies[company_id].get("level",1))*50))
+	var committed_stock := int(main_branch.get("inventory",0)) + get_company_pending_supply_units(company_id)
 	if committed_stock + units > capacity:
 		return false
 	var total_cost := units * int(selected.unit_price)
@@ -600,9 +617,15 @@ func _deliver_due_supplier_orders() -> void:
 			supplier_orders[index] = order
 			continue
 		var ops: Dictionary = company_operations[company_id]
-		var capacity := 100 + int(companies[company_id].get("level",1)) * 50
-		var deliverable := mini(int(order.get("units",0)),maxi(0,capacity-int(ops.get("inventory",0))))
-		ops["inventory"] = int(ops.get("inventory",0)) + deliverable
+		var branches: Dictionary = company_branches.get(company_id,{})
+		var main_branch_id := _get_company_main_branch_id(company_id)
+		var main_branch: Dictionary = branches.get(main_branch_id,{})
+		var capacity := int(main_branch.get("capacity",100 + int(companies[company_id].get("level",1))*50))
+		var deliverable := mini(int(order.get("units",0)),maxi(0,capacity-int(main_branch.get("inventory",0))))
+		main_branch["inventory"] = int(main_branch.get("inventory",0)) + deliverable
+		branches[main_branch_id] = main_branch
+		company_branches[company_id] = branches
+		ops["inventory"] = _get_company_total_inventory(company_id)
 		company_operations[company_id] = ops
 		order["delivered_units"] = deliverable
 		order["status"] = "delivered" if deliverable == int(order.get("units",0)) else "partially_delivered"
@@ -617,10 +640,32 @@ func _simulate_company_day(company_id: String) -> Dictionary:
 	if ops.is_empty():
 		return {"revenue":0,"cogs":0}
 	var demand := get_company_daily_demand(company_id)
-	var sold := mini(int(ops.get("inventory",0)),demand)
-	var revenue := sold * int(ops.get("unit_price",0))
-	var cogs := sold * int(ops.get("unit_cost",0))
-	ops.inventory = maxi(0,int(ops.get("inventory",0)) - sold)
+	var branches: Dictionary = company_branches.get(company_id,{})
+	var branch_ids: Array = branches.keys()
+	var total_sold := 0
+	var revenue := 0
+	var cogs := 0
+	for branch_index in range(branch_ids.size()):
+		var branch_id := str(branch_ids[branch_index])
+		var branch: Dictionary = branches[branch_id]
+		var branch_demand := int(ceil(float(demand) / float(maxi(1,branch_ids.size()))))
+		var branch_sold := mini(int(branch.get("inventory",0)),branch_demand)
+		branch["inventory"] = maxi(0,int(branch.get("inventory",0)) - branch_sold)
+		branch["last_units_sold"] = branch_sold
+		branch["last_revenue"] = branch_sold * int(ops.get("unit_price",0))
+		branch["last_demand"] = branch_demand
+		if branch_sold < branch_demand:
+			branch["stockouts"] = int(branch.get("stockouts",0)) + 1
+			branch["reputation"] = maxi(10,int(branch.get("reputation",50)) - 2)
+		else:
+			branch["reputation"] = mini(100,int(branch.get("reputation",50)) + 1)
+		total_sold += branch_sold
+		revenue += branch_sold * int(ops.get("unit_price",0))
+		cogs += branch_sold * int(ops.get("unit_cost",0))
+		branches[branch_id] = branch
+	company_branches[company_id] = branches
+	var sold := total_sold
+	ops.inventory = _get_company_total_inventory(company_id)
 	ops.last_units_sold = sold
 	ops.last_revenue = revenue
 	ops.last_cogs = cogs
@@ -652,10 +697,178 @@ func establish_company(property_id: String, company_name: String, brand_name: St
 	companies[company_id] = {"name":company_name.strip_edges(),"brand":brand_name.strip_edges(),"activity":activity,"property_id":property_id,"employees":0,"level":1,"revenue_per_day":int(activity_rates[activity][0]),"expenses_per_day":int(activity_rates[activity][1])}
 	company_staff[company_id] = []
 	company_operations[company_id] = _default_company_operations(activity)
+	var initial_ops: Dictionary = company_operations[company_id]
+	company_branches[company_id] = {"branch_1":{"branch_id":"branch_1","name":"Main Branch","district":str(item.get("district","commercial")),"inventory":int(initial_ops.get("inventory",0)),"capacity":100 + 50,"reputation":50,"daily_expense":0,"main":true,"last_units_sold":0,"last_revenue":0,"last_demand":0,"stockouts":0}}
+	company_warehouses[company_id] = {}
 	item.company_id = company_id
 	property_market[property_id] = item
 	_commit_change("Company established")
 	return true
+
+
+
+func _get_company_main_branch_id(company_id: String) -> String:
+	var branches: Dictionary = company_branches.get(company_id,{})
+	for branch_id in branches:
+		if bool(branches[branch_id].get("main",false)):
+			return str(branch_id)
+	return str(branches.keys()[0]) if not branches.is_empty() else ""
+
+
+func _get_company_total_inventory(company_id: String) -> int:
+	var total := 0
+	for branch in company_branches.get(company_id,{}).values():
+		total += int(branch.get("inventory",0))
+	for warehouse in company_warehouses.get(company_id,{}).values():
+		total += int(warehouse.get("inventory",0))
+	return total
+
+
+func get_company_inventory_capacity(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var total := 0
+	for branch in company_branches.get(company_id,{}).values():
+		total += int(branch.get("capacity",0))
+	for warehouse in company_warehouses.get(company_id,{}).values():
+		total += int(warehouse.get("capacity",0))
+	return total
+
+
+func get_company_branches(company_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for branch in company_branches.get(company_id,{}).values():
+		result.append(branch.duplicate(true))
+	return result
+
+
+func get_company_warehouses(company_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for warehouse in company_warehouses.get(company_id,{}).values():
+		result.append(warehouse.duplicate(true))
+	return result
+
+
+func create_company_branch(company_id: String, branch_name: String, district: String = "commercial") -> bool:
+	if not companies.has(company_id) or branch_name.strip_edges().is_empty() or not is_district_unlocked(district):
+		return false
+	var branches: Dictionary = company_branches.get(company_id,{})
+	if branches.size() >= 8 or cash_cents < 45000:
+		return false
+	cash_cents -= 45000
+	var next_index := branches.size() + 1
+	var branch_id := "branch_%d" % next_index
+	branches[branch_id] = {"branch_id":branch_id,"name":branch_name.strip_edges(),"district":district,"inventory":0,"capacity":100,"reputation":50,"daily_expense":650,"main":false,"last_units_sold":0,"last_revenue":0,"last_demand":0,"stockouts":0}
+	company_branches[company_id] = branches
+	_commit_change("Company branch opened")
+	return true
+
+
+func purchase_company_warehouse(company_id: String, warehouse_name: String = "Central Warehouse") -> bool:
+	if not companies.has(company_id) or warehouse_name.strip_edges().is_empty():
+		return false
+	var warehouses: Dictionary = company_warehouses.get(company_id,{})
+	if warehouses.size() >= 5 or cash_cents < 80000:
+		return false
+	cash_cents -= 80000
+	var warehouse_id := "warehouse_%d" % (warehouses.size() + 1)
+	warehouses[warehouse_id] = {"warehouse_id":warehouse_id,"name":warehouse_name.strip_edges(),"inventory":0,"capacity":300,"daily_maintenance":400}
+	company_warehouses[company_id] = warehouses
+	_commit_change("Company warehouse acquired")
+	return true
+
+
+func _get_logistics_node(company_id: String, node_id: String) -> Dictionary:
+	var branches: Dictionary = company_branches.get(company_id,{})
+	if branches.has(node_id):
+		var branch_result: Dictionary = branches[node_id].duplicate(true)
+		branch_result["node_type"] = "branch"
+		return branch_result
+	var warehouses: Dictionary = company_warehouses.get(company_id,{})
+	if warehouses.has(node_id):
+		var warehouse_result: Dictionary = warehouses[node_id].duplicate(true)
+		warehouse_result["node_type"] = "warehouse"
+		return warehouse_result
+	return {}
+
+
+func _set_logistics_node_inventory(company_id: String, node_id: String, new_inventory: int) -> bool:
+	var branches: Dictionary = company_branches.get(company_id,{})
+	if branches.has(node_id):
+		var branch_item: Dictionary = branches[node_id]
+		branch_item["inventory"] = new_inventory
+		branches[node_id] = branch_item
+		company_branches[company_id] = branches
+		return true
+	var warehouses: Dictionary = company_warehouses.get(company_id,{})
+	if warehouses.has(node_id):
+		var warehouse_item: Dictionary = warehouses[node_id]
+		warehouse_item["inventory"] = new_inventory
+		warehouses[node_id] = warehouse_item
+		company_warehouses[company_id] = warehouses
+		return true
+	return false
+
+
+func get_pending_transfer_units(company_id: String, node_id: String) -> int:
+	var total := 0
+	for transfer in logistics_transfers:
+		if str(transfer.get("company_id","")) == company_id and str(transfer.get("to_node_id","")) == node_id and str(transfer.get("status","pending")) == "pending":
+			total += int(transfer.get("units",0))
+	return total
+
+
+func place_inventory_transfer(company_id: String, from_node_id: String, to_node_id: String, units: int) -> bool:
+	if not companies.has(company_id) or units <= 0 or units > 500 or from_node_id == to_node_id:
+		return false
+	var source := _get_logistics_node(company_id,from_node_id)
+	var destination := _get_logistics_node(company_id,to_node_id)
+	if source.is_empty() or destination.is_empty() or int(source.get("inventory",0)) < units:
+		return false
+	var destination_capacity := int(destination.get("capacity",0))
+	var committed := int(destination.get("inventory",0)) + get_pending_transfer_units(company_id,to_node_id)
+	if committed + units > destination_capacity:
+		return false
+	var transport_fee := units * 12
+	if cash_cents < transport_fee:
+		return false
+	# Source deduction, destination reservation and payment are committed together.
+	_set_logistics_node_inventory(company_id,from_node_id,int(source.get("inventory",0))-units)
+	cash_cents -= transport_fee
+	logistics_transfers.append({"transfer_id":"TR_%s_%d_%d" % [company_id,day_number,logistics_transfers.size()+1],"company_id":company_id,"from_node_id":from_node_id,"to_node_id":to_node_id,"units":units,"transport_fee":transport_fee,"ordered_day":day_number,"delivery_day":day_number+1,"status":"pending"})
+	var ops: Dictionary = company_operations.get(company_id,{})
+	if not ops.is_empty():
+		ops["inventory"] = _get_company_total_inventory(company_id)
+		company_operations[company_id] = ops
+	_commit_change("Inventory transfer dispatched")
+	return true
+
+
+func _deliver_due_logistics_transfers() -> void:
+	var changed := false
+	for index in range(logistics_transfers.size()):
+		var transfer: Dictionary = logistics_transfers[index]
+		if str(transfer.get("status","pending")) != "pending" or int(transfer.get("delivery_day",day_number+1)) > day_number:
+			continue
+		var company_id := str(transfer.get("company_id",""))
+		var destination_id := str(transfer.get("to_node_id",""))
+		var destination := _get_logistics_node(company_id,destination_id)
+		if destination.is_empty():
+			transfer["status"] = "cancelled"
+		else:
+			var deliverable := mini(int(transfer.get("units",0)),maxi(0,int(destination.get("capacity",0))-int(destination.get("inventory",0))))
+			_set_logistics_node_inventory(company_id,destination_id,int(destination.get("inventory",0))+deliverable)
+			transfer["delivered_units"] = deliverable
+			transfer["status"] = "delivered" if deliverable == int(transfer.get("units",0)) else "partially_delivered"
+		logistics_transfers[index] = transfer
+		changed = true
+	if changed:
+		for company_id in companies:
+			var ops: Dictionary = company_operations.get(company_id,{})
+			if not ops.is_empty():
+				ops["inventory"] = _get_company_total_inventory(str(company_id))
+				company_operations[company_id] = ops
+		state_changed.emit()
 
 
 func get_company_payroll_per_day(company_id: String) -> int:
@@ -675,7 +888,13 @@ func get_company_fixed_expenses_per_day(company_id: String) -> int:
 	for role_id in company_staff.get(company_id,[]):
 		reduction += float(company_roles.get(str(role_id),{}).get("expense_reduction",0.0))
 	var base := int(round(float(company.get("expenses_per_day",0)) * float(company.get("level",1)) * (1.0 - minf(reduction,0.4))))
-	return base + get_company_payroll_per_day(company_id)
+	var branch_expenses := 0
+	for branch in company_branches.get(company_id,{}).values():
+		branch_expenses += int(branch.get("daily_expense",0))
+	var warehouse_expenses := 0
+	for warehouse in company_warehouses.get(company_id,{}).values():
+		warehouse_expenses += int(warehouse.get("daily_maintenance",0))
+	return base + get_company_payroll_per_day(company_id) + branch_expenses + warehouse_expenses
 
 
 func get_company_expenses_per_day(company_id: String) -> int:
@@ -1096,6 +1315,9 @@ func save_game() -> void:
 		"company_employee_profiles": company_employee_profiles,
 		"company_operations": company_operations,
 		"supplier_orders": supplier_orders,
+		"company_branches": company_branches,
+		"company_warehouses": company_warehouses,
+		"logistics_transfers": logistics_transfers,
 		"employment_market": employment_market,
 		"farm_assets": farm_assets,
 		"last_day_income_cents": last_day_income_cents,
@@ -1193,6 +1415,13 @@ func _apply_save(data: Dictionary) -> void:
 		company_operations = data.company_operations.duplicate(true)
 	else:
 		company_operations.clear()
+	company_branches = data.get("company_branches",{}).duplicate(true) if data.get("company_branches") is Dictionary else {}
+	company_warehouses = data.get("company_warehouses",{}).duplicate(true) if data.get("company_warehouses") is Dictionary else {}
+	logistics_transfers.clear()
+	if data.get("logistics_transfers") is Array:
+		for saved_transfer in data.logistics_transfers:
+			if saved_transfer is Dictionary:
+				logistics_transfers.append(saved_transfer.duplicate(true))
 	supplier_orders.clear()
 	if data.get("supplier_orders") is Array:
 		for saved_order in data.supplier_orders:
@@ -1215,6 +1444,11 @@ func _apply_save(data: Dictionary) -> void:
 		companies[company_id]["level"] = int(companies[company_id].get("level",1))
 		if not company_operations.has(company_id):
 			company_operations[company_id] = _default_company_operations(str(companies[company_id].get("activity","retail")))
+		if not company_branches.has(company_id) or company_branches[company_id].is_empty():
+			var legacy_ops: Dictionary = company_operations[company_id]
+			company_branches[company_id] = {"branch_1":{"branch_id":"branch_1","name":"Main Branch","district":str(property_market.get(str(companies[company_id].get("property_id","")),{ }).get("district","commercial")),"inventory":int(legacy_ops.get("inventory",0)),"capacity":100 + int(companies[company_id].get("level",1))*50,"reputation":int(legacy_ops.get("reputation",50)),"daily_expense":0,"main":true,"last_units_sold":int(legacy_ops.get("last_units_sold",0)),"last_revenue":int(legacy_ops.get("last_revenue",0)),"last_demand":int(legacy_ops.get("last_demand",0)),"stockouts":int(legacy_ops.get("stockouts",0))}}
+		if not company_warehouses.has(company_id):
+			company_warehouses[company_id] = {}
 	if data.get("employment_market") is Array:
 		employment_market.clear()
 		for applicant in data.employment_market:
@@ -1286,6 +1520,9 @@ func reset_for_tests() -> void:
 	company_employee_profiles.clear()
 	company_operations.clear()
 	supplier_orders.clear()
+	company_branches.clear()
+	company_warehouses.clear()
+	logistics_transfers.clear()
 	_refresh_employment_market()
 	farm_assets.clear()
 	last_day_income_cents = 0
