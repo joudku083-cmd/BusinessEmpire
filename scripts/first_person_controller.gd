@@ -49,8 +49,6 @@ func _physics_process(delta: float) -> void:
 		input_vector.x -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		input_vector.x += 1.0
-	if Input.is_key_pressed(KEY_SPACE) and is_on_floor():
-		movement_flags.jump = true
 	if input_vector.length_squared() > 1.0:
 		input_vector = input_vector.normalized()
 	var speed := sprint_speed if movement_flags.sprint or Input.is_key_pressed(KEY_SHIFT) else walk_speed
@@ -90,6 +88,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var look_delta: Vector2 = event.position - last_look_position
 		last_look_position = event.position
 		_apply_look(look_delta)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+		movement_flags.jump = true
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_apply_look(event.relative)
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
