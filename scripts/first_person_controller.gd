@@ -35,7 +35,18 @@ func _ready() -> void:
 	camera.current = true
 	camera.fov = 78.0
 	floor_snap_length = 0.25
+	apply_control_settings(GameState.control_sensitivity,GameState.walk_speed_setting,GameState.sprint_speed_setting,GameState.touch_controls_enabled)
 	_create_touch_controls()
+	if touch_layer != null:
+		touch_layer.visible = GameState.touch_controls_enabled
+
+
+func apply_control_settings(sensitivity: float, walking_speed: float, running_speed: float, touch_enabled: bool) -> void:
+	look_sensitivity = clampf(sensitivity,0.0015,0.007)
+	walk_speed = clampf(walking_speed,3.0,8.0)
+	sprint_speed = clampf(running_speed,4.5,12.0)
+	if touch_layer != null:
+		touch_layer.visible = touch_enabled
 
 func _physics_process(delta: float) -> void:
 	var forward := -global_transform.basis.z
