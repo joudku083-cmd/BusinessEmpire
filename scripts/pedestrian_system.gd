@@ -21,6 +21,12 @@ func _ready() -> void:
 		Vector3(18,0,98),Vector3(42,0,98),Vector3(42,0,112),Vector3(18,0,112),
 		Vector3(90,0,92),Vector3(120,0,92),Vector3(120,0,112),Vector3(90,0,112)
 	]
+	# Pedestrians use visual-only movement, so clamp every route point inside the physical city perimeter.
+	for waypoint_index in range(destinations.size()):
+		var safe_waypoint: Vector3 = destinations[waypoint_index]
+		safe_waypoint.x = clampf(safe_waypoint.x, -114.0, 114.0)
+		safe_waypoint.z = clampf(safe_waypoint.z, -114.0, 114.0)
+		destinations[waypoint_index] = safe_waypoint
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.22
 	body_mesh.height = 1.12
