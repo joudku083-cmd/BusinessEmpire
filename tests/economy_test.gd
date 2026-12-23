@@ -128,6 +128,15 @@ func _run() -> void:
 	_assert_true(int(state.farm_assets.orchard_farm.olive_tree) == 3, "farm tree inventory is tracked")
 	_assert_true(int(state.farm_assets.orchard_farm.chicken) == 4, "farm animal inventory is tracked")
 	_assert_true(state.get_net_worth_cents() > state.cash_cents, "net worth includes owned property")
+	state.cash_cents = 10000000
+	for district_id in ["residential","university","entertainment","coastal"]:
+		_assert_true(state.unlock_district(district_id), "unlock expanded city district: " + district_id)
+	_assert_true(state.purchase_property("coastal_plot"), "purchase a coastal development plot")
+	_assert_true(state.develop_land("coastal_plot"), "begin staged coastal construction")
+	_assert_true(state.develop_land("coastal_plot"), "continue staged coastal construction")
+	_assert_true(state.develop_land("coastal_plot"), "complete staged coastal construction")
+	_assert_true(state.purchase_property("university_shop"), "purchase a campus retail unit")
+	_assert_true(state.purchase_property("residential_apartment"), "purchase a suburban apartment")
 	state.queue_free()
 	print("ECONOMY TESTS COMPLETED. FAILURES: ", failures)
 	quit(1 if failures > 0 else 0)
