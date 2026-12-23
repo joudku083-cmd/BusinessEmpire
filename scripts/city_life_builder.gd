@@ -166,8 +166,8 @@ func _build_signal(at: Vector3, index: int, axis: int) -> void:
 	signal_visuals.append({"axis": axis, "lights": lights})
 
 func _update_signal_visuals() -> void:
-	var horizontal_state := "green" if traffic_clock < 8.0 else ("amber" if traffic_clock < 10.0 else ("amber" if traffic_clock >= 18.0 else "red"))
-	var vertical_state := "green" if traffic_clock >= 10.0 and traffic_clock < 18.0 else ("amber" if traffic_clock >= 8.0 and traffic_clock < 10.0 else ("amber" if traffic_clock >= 18.0 else "red"))
+	var horizontal_state := "green" if traffic_clock < 8.0 else ("amber" if traffic_clock < 10.0 else "red")
+	var vertical_state := "red" if traffic_clock < 10.0 else ("green" if traffic_clock < 18.0 else "amber")
 	for signal_data in signal_visuals:
 		var state := horizontal_state if int(signal_data.axis) == 0 else vertical_state
 		var lights: Array = signal_data.lights
