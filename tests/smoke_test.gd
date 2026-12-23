@@ -93,6 +93,30 @@ func _run() -> void:
 	for child in city.get_children():
 		if child is MeshInstance3D and (str(child.name).begins_with("MainRoad") or str(child.name).begins_with("Road")):
 			road_meshes.append(child as MeshInstance3D)
+	var district_ids := ["commercial", "restaurants", "industrial", "logistics", "real_estate", "technology", "financial", "rural", "residential", "university", "entertainment", "coastal"]
+	var district_bounds: Array[AABB] = []
+	for district_id in district_ids:
+		var district_pad := city.get_node_or_null("DistrictPad_" + district_id) as MeshInstance3D
+		if district_pad == null:
+			push_error("City layout test failed: district pad missing: " + district_id)
+			instance.queue_free()
+			quit(1)
+			return
+		var pad_bounds: AABB = district_pad.global_transform * district_pad.get_aabb()
+		for road in road_meshes:
+			var road_bounds: AABB = road.global_transform * road.get_aabb()
+			if pad_bounds.intersects(road_bounds):
+				push_error("City layout test failed: district pad overlaps road " + road.name + ": " + district_id)
+				instance.queue_free()
+				quit(1)
+				return
+		for previous_pad in district_bounds:
+			if pad_bounds.intersects(previous_pad):
+				push_error("City layout test failed: district pads overlap: " + district_id)
+				instance.queue_free()
+				quit(1)
+				return
+		district_bounds.append(pad_bounds)
 	var business_ids := ["corner_store", "fashion_shop", "coffee_house", "restaurant", "factory", "delivery_company", "hotel", "software_company", "investment_firm"]
 	var facade_bounds: Array[AABB] = []
 	for business_id in business_ids:
@@ -141,6 +165,28 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	signal_layer.set("traffic_clock", 0.0)
+	signal_layer.call("_update_signal_visuals")
+	var horizontal_green := signal_layer.get_node("SignalLight_0_2") as MeshInstance3D
+	var vertical_red := signal_layer.get_node("SignalLight_2_0") as MeshInstance3D
+	var horizontal_green_material := horizontal_green.material_override as StandardMaterial3D
+	var vertical_red_material := vertical_red.material_override as StandardMaterial3D
+	if horizontal_green_material.emission_energy_multiplier < 0.8 or vertical_red_material.emission_energy_multiplier > 0.0:
+		push_error("City layout test failed: traffic signals do not match the horizontal green phase.")
+		instance.queue_free()
+		quit(1)
+		return
+	signal_layer.set("traffic_clock", 10.1)
+	signal_layer.call("_update_signal_visuals")
+	var vertical_green := signal_layer.get_node("SignalLight_2_2") as MeshInstance3D
+	var horizontal_red := signal_layer.get_node("SignalLight_0_0") as MeshInstance3D
+	var vertical_green_material := vertical_green.material_override as StandardMaterial3D
+	var horizontal_red_material := horizontal_red.material_override as StandardMaterial3D
+	if vertical_green_material.emission_energy_multiplier < 0.8 or horizontal_red_material.emission_energy_multiplier > 0.0:
+		push_error("City layout test failed: traffic signals do not match the vertical green phase.")
+		instance.queue_free()
+		quit(1)
+		return
 	for signal_index in range(4):
 		var signal_pole := signal_layer.get_node_or_null("SignalPole_%d" % signal_index) as MeshInstance3D
 		if signal_pole == null:
@@ -149,8 +195,8 @@ func _run() -> void:
 			quit(1)
 			return
 		var pole_bounds: AABB = signal_pole.global_transform * signal_pole.get_aabb()
-		for facade_bounds_world in facade_bounds:
-			if pole_bounds.intersects(facade_bounds_world):
+		for existing_facade_bounds in facade_bounds:
+			if pole_bounds.intersects(existing_facade_bounds):
 				push_error("City layout test failed: traffic signal intersects a business facade.")
 				instance.queue_free()
 				quit(1)
