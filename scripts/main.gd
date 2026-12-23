@@ -5,12 +5,12 @@ const CITY_LIFE_SCRIPT = preload("res://scripts/city_life_builder.gd")
 const PEDESTRIAN_SCRIPT = preload("res://scripts/pedestrian_system.gd")
 const CONCRETE_SHADER = preload("res://materials/stylized_concrete.gdshader")
 const BUSINESS_DATA := {
-	"corner_store": {"title":"متجر الحي","district":"commercial","position":Vector3(-10,0,20),"color":Color(0.30,0.57,0.78)},
-	"fashion_shop": {"title":"متجر الأزياء","district":"commercial","position":Vector3(10,0,20),"color":Color(0.58,0.34,0.68)},
+	"corner_store": {"title":"متجر الحي","district":"commercial","position":Vector3(-26,0,20),"color":Color(0.30,0.57,0.78)},
+	"fashion_shop": {"title":"متجر الأزياء","district":"commercial","position":Vector3(-14,0,20),"color":Color(0.58,0.34,0.68)},
 	"coffee_house": {"title":"مقهى المدينة","district":"restaurants","position":Vector3(24,0,20),"color":Color(0.82,0.48,0.24)},
 	"restaurant": {"title":"مطعم المدينة","district":"restaurants","position":Vector3(44,0,20),"color":Color(0.72,0.28,0.22)},
-	"factory": {"title":"مصنع الإنتاج","district":"industrial","position":Vector3(-44,0,20),"color":Color(0.48,0.62,0.43)},
-	"delivery_company": {"title":"شركة التوصيل","district":"logistics","position":Vector3(-70,0,24),"color":Color(0.34,0.60,0.60)},
+	"factory": {"title":"مصنع الإنتاج","district":"industrial","position":Vector3(-70,0,20),"color":Color(0.48,0.62,0.43)},
+	"delivery_company": {"title":"شركة التوصيل","district":"logistics","position":Vector3(-70,0,-24),"color":Color(0.34,0.60,0.60)},
 	"hotel": {"title":"الفندق الكبير","district":"real_estate","position":Vector3(70,0,24),"color":Color(0.70,0.62,0.40)},
 	"software_company": {"title":"شركة البرمجيات","district":"technology","position":Vector3(20,0,60),"color":Color(0.30,0.52,0.78)},
 	"investment_firm": {"title":"شركة الاستثمار","district":"financial","position":Vector3(20,0,-54),"color":Color(0.68,0.56,0.30)}
@@ -173,15 +173,15 @@ func _create_district(id: String, title: String, origin: Vector3, tint: Color) -
 
 func _create_property_market_assets() -> void:
 	var positions := {
-		"small_plot":Vector3(10,0,38),
-		"corner_shop_unit":Vector3(-10,0,38),
+		"small_plot":Vector3(-10,0,38),
+		"corner_shop_unit":Vector3(-26,0,38),
 		"starter_home":Vector3(70,0,40),
 		"orchard_farm":Vector3(94,0,108),
 		"residential_apartment":Vector3(-50,0,62),
 		"university_shop":Vector3(-48,0,-62),
 		"entertainment_venue":Vector3(72,0,-48),
 		"coastal_plot":Vector3(42,0,94),
-		"residential_villa":Vector3(-70,0,72),"industrial_warehouse":Vector3(-44,0,40),
+		"residential_villa":Vector3(-70,0,72),"industrial_warehouse":Vector3(-70,0,44),
 		"campus_cafe":Vector3(-70,0,-52),"coastal_guesthouse":Vector3(18,0,94),
 		"livestock_farm":Vector3(115,0,94)
 	}
@@ -1395,7 +1395,7 @@ func _claim_mission(id: String) -> void:
 func _travel_to_district(id: String) -> void:
 	var positions := {
 		"commercial":Vector3(0,0,28),"restaurants":Vector3(34,0,28),"industrial":Vector3(-36,0,28),
-		"logistics":Vector3(-70,0,24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"rural":Vector3(105,0,102),
+		"logistics":Vector3(-70,0,24),"real_estate":Vector3(70,0,24),"technology":Vector3(20,0,60),"financial":Vector3(20,0,-54),"logistics":Vector3(-70,0,-24),"industrial":Vector3(-70,0,28),"commercial":Vector3(-20,0,28),"rural":Vector3(105,0,102),
 		"residential":Vector3(-60,0,62),"university":Vector3(-60,0,-62),
 		"entertainment":Vector3(60,0,-62),"coastal":Vector3(30,0,98)
 	}
