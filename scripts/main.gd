@@ -699,6 +699,80 @@ func _create_hud() -> void:
 	notice_panel_local.add_child(notice_label)
 	notice_panel = notice_panel_local
 	notice_panel.visible = false
+	_apply_hud_layout()
+
+func _apply_hud_layout() -> void:
+	if hud_root == null:
+		return
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := viewport_size.x
+	var height := viewport_size.y
+	var compact := width < 720.0
+	var use_bottom_panel := width < 900.0
+	var top := hud_root.get_node_or_null("ExecutiveHeader") as Control
+	var tabs := hud_root.get_node_or_null("SectionNavigation") as Control
+	var panel := hud_root.get_node_or_null("ManagementPanel") as Control
+	var toggle := hud_root.get_node_or_null("ManagementToggle") as Control
+	var notice := hud_root.get_node_or_null("SystemNotice") as Control
+	if top != null:
+		top.offset_left = 12.0
+		top.offset_right = -12.0
+		top.offset_top = 8.0
+		top.offset_bottom = 150.0 if compact else 112.0
+		var header_layout := top.get_child(0) as HBoxContainer
+		if header_layout != null:
+			header_layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			header_layout.vertical = compact
+			header_layout.add_theme_constant_override("separation", 5 if compact else 12)
+			var brand := header_layout.get_child(0) as Control
+			if brand != null:
+				brand.custom_minimum_size = Vector2.ZERO if compact else Vector2(170, 0)
+			var metrics := header_layout.get_child(1) as Control
+			if metrics != null:
+				metrics.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var actions := header_layout.get_child(2) as BoxContainer
+			if actions != null:
+				actions.alignment = BoxContainer.ALIGNMENT_CENTER if compact else BoxContainer.ALIGNMENT_END
+		if stats_label != null:
+			stats_label.add_theme_font_size_override("font_size", 11 if compact else 14)
+	if tabs != null:
+		tabs.offset_left = 12.0
+		tabs.offset_right = -12.0
+		tabs.offset_top = 158.0 if compact else 122.0
+		tabs.offset_bottom = 210.0 if compact else 176.0
+	if panel != null:
+		if use_bottom_panel:
+			panel.anchor_left = 0.02
+			panel.anchor_right = 0.98
+			panel.anchor_top = 0.56 if compact else 0.62
+			panel.anchor_bottom = 0.985
+			panel.offset_left = 0.0
+			panel.offset_right = 0.0
+			panel.offset_top = 0.0
+			panel.offset_bottom = 0.0
+		else:
+			panel.anchor_left = 1.0
+			panel.anchor_right = 1.0
+			panel.anchor_top = 0.0
+			panel.anchor_bottom = 1.0
+			panel.offset_left = -360.0
+			panel.offset_right = -12.0
+			panel.offset_top = 188.0
+			panel.offset_bottom = -12.0
+	if toggle != null:
+		toggle.anchor_left = 1.0
+		toggle.anchor_right = 1.0
+		toggle.offset_left = -112.0
+		toggle.offset_right = -12.0
+		toggle.offset_top = 218.0 if not compact else 220.0
+		toggle.offset_bottom = toggle.offset_top + 46.0
+	if notice != null:
+		notice.anchor_left = 0.5
+		notice.anchor_right = 0.5
+		notice.offset_left = -minf(175.0, width * 0.42)
+		notice.offset_right = minf(175.0, width * 0.42)
+		notice.offset_top = 184.0 if not compact else 216.0
+		notice.offset_bottom = notice.offset_top + 52.0
 
 func _create_ui_theme() -> Theme:
 	var theme := Theme.new()
@@ -1537,5 +1611,7 @@ func _mission_description(id: String) -> String:
 	}.get(id, "")
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+	if what == NOTIFICATION_WM_SIZE_CHANGED:
+		call_deferred("_apply_hud_layout")
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		GameState.save_game()

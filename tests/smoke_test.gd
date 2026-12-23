@@ -59,6 +59,35 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
-	print("BUSINESS EMPIRE STARTUP SMOKE TEST: PASS")
+	var touch_root := instance.get_node_or_null("CameraRig/MovementControls/TouchControlsRoot") as Control
+	if touch_root == null:
+		push_error("Smoke test failed: mobile touch controls root is missing.")
+		instance.queue_free()
+		quit(1)
+		return
+	for control_name in ["MoveForward", "MoveBack", "MoveLeft", "MoveRight", "Sprint", "Jump", "Interact"]:
+		var touch_button := touch_root.get_node_or_null(control_name) as Button
+		if touch_button == null:
+			push_error("Smoke test failed: touch control is missing: " + control_name)
+			instance.queue_free()
+			quit(1)
+			return
+		if control_name == "Jump" and touch_button.button_down.get_connections().is_empty():
+			push_error("Smoke test failed: jump button is not connected.")
+			instance.queue_free()
+			quit(1)
+			return
+	var interact_button := touch_root.get_node("Interact") as Button
+	if interact_button.pressed.get_connections().is_empty():
+		push_error("Smoke test failed: interact button is not connected.")
+		instance.queue_free()
+		quit(1)
+		return
+	if str(ProjectSettings.get_setting("display/window/stretch/aspect")) != "expand":
+		push_error("Smoke test failed: viewport is not configured to expand to the available screen.")
+		instance.queue_free()
+		quit(1)
+		return
+	print("ROSY EMPIRE STARTUP AND MOBILE CONTROLS SMOKE TEST: PASS")
 	instance.queue_free()
 	quit(0)
