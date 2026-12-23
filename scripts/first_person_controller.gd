@@ -15,6 +15,8 @@ var movement_flags: Dictionary = {"forward":false,"back":false,"left":false,"rig
 var look_touch_index: int = -1
 var last_look_position: Vector2 = Vector2.ZERO
 var touch_layer: CanvasLayer
+const CITY_PLAYABLE_LIMIT: float = 117.2
+const CITY_RESPAWN_POSITION := Vector3(0, 0.1, 10)
 
 func _ready() -> void:
 	var capsule := CapsuleShape3D.new()
@@ -64,6 +66,23 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 		movement_flags.jump = false
 	move_and_slide()
+	_apply_world_safety()
+
+func _apply_world_safety() -> void:
+	# Safety net in addition to the physical perimeter walls.
+	if global_position.y < -3.0:
+		global_position = CITY_RESPAWN_POSITION
+		velocity = Vector3.ZERO
+		return
+	var safe_position := global_position
+	safe_position.x = clampf(safe_position.x, -CITY_PLAYABLE_LIMIT, CITY_PLAYABLE_LIMIT)
+	safe_position.z = clampf(safe_position.z, -CITY_PLAYABLE_LIMIT, CITY_PLAYABLE_LIMIT)
+	if not safe_position.is_equal_approx(global_position):
+		global_position = safe_position
+		if absf(global_position.x) >= CITY_PLAYABLE_LIMIT - 0.01:
+			velocity.x = 0.0
+		if absf(global_position.z) >= CITY_PLAYABLE_LIMIT - 0.01:
+			velocity.z = 0.0
 
 func set_movement(action: String, pressed: bool) -> void:
 	if movement_flags.has(action):
@@ -71,6 +90,10 @@ func set_movement(action: String, pressed: bool) -> void:
 
 func travel_to(world_position: Vector3) -> void:
 	global_position = world_position + Vector3(0, 0.15, 0)
+	global_position.x = clampf(global_position.x, -CITY_PLAYABLE_LIMIT, CITY_PLAYABLE_LIMIT)
+	global_position.z = clampf(global_position.z, -CITY_PLAYABLE_LIMIT, CITY_PLAYABLE_LIMIT)
+	if global_position.y < -3.0:
+		global_position = CITY_RESPAWN_POSITION
 	velocity = Vector3.ZERO
 
 func zoom(amount: float) -> void:
