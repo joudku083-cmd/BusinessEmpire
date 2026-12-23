@@ -111,8 +111,18 @@ var property_market: Dictionary = {
 	"livestock_farm": {"name":"Livestock Farm","kind":"farm","price":265000,"district":"rural","owned":false,"stage":0,"rent":0,"company_id":""}
 }
 var companies: Dictionary = {}
+var company_staff: Dictionary = {}
+var company_roles: Dictionary = {
+	"worker":{"name":"Worker","hire_cost":3500,"daily_salary":900,"revenue_bonus":0.0,"expense_reduction":0.0},
+	"sales":{"name":"Sales Specialist","hire_cost":5500,"daily_salary":1400,"revenue_bonus":0.07,"expense_reduction":0.0},
+	"accountant":{"name":"Accountant","hire_cost":7000,"daily_salary":1600,"revenue_bonus":0.0,"expense_reduction":0.10},
+	"manager":{"name":"Manager","hire_cost":12000,"daily_salary":2600,"revenue_bonus":0.10,"expense_reduction":0.05}
+}
 var farm_assets: Dictionary = {}
 var last_living_settlement_day: int = 0
+var last_day_income_cents: int = 0
+var last_day_expenses_cents: int = 0
+var last_day_net_cents: int = 0
 
 func _ready() -> void:
 	_refresh_daily_jobs()
@@ -192,10 +202,50 @@ func complete_daily_job(job_id: String) -> bool:
 	return true
 
 func get_daily_housing_cost_cents() -> int:
-	for home_id in ["starter_home","residential_apartment"]:
-		if property_market.has(home_id) and bool(property_market[home_id].get("owned",false)):
+	for property_id in property_market:
+		var home: Dictionary = property_market[property_id]
+		if str(home.get("kind","")) == "home" and bool(home.get("owned",false)):
 			return 0
 	return DAILY_RENT_CENTS
+
+func get_property_daily_maintenance_cents(property_id: String) -> int:
+	if not property_market.has(property_id):
+		return 0
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned",false)):
+		return 0
+	var base_cost := 50
+	match str(item.get("kind","")):
+		"shop": base_cost = 180
+		"home": base_cost = 120
+		"farm": base_cost = 220
+		"land": base_cost = 65
+	return int(round(float(base_cost) * (1.0 + float(int(item.get("stage",0))) * 0.15)))
+
+func get_property_daily_rental_income_cents(property_id: String) -> int:
+	if not property_market.has(property_id):
+		return 0
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned",false)) or not str(item.get("company_id","")).is_empty():
+		return 0
+	return int(round(float(item.get("rent",0)) * (1.0 + float(int(item.get("stage",0))) * 0.12)))
+
+func get_total_property_maintenance_cents() -> int:
+	var total := 0
+	for property_id in property_market:
+		total += get_property_daily_maintenance_cents(str(property_id))
+	return total
+
+func repay_debt(requested_amount: int) -> bool:
+	if requested_amount <= 0 or debt_cents <= 0 or cash_cents <= 0:
+		return false
+	var payment := mini(requested_amount, mini(cash_cents,debt_cents))
+	if payment <= 0:
+		return false
+	cash_cents -= payment
+	debt_cents -= payment
+	_commit_change("Debt repayment")
+	return true
 
 func get_daily_living_cost_cents() -> int:
 	return get_daily_housing_cost_cents() + DAILY_FOOD_CENTS + DAILY_TRANSPORT_CENTS
@@ -204,40 +254,53 @@ func advance_day() -> bool:
 	if not accepted_job_id.is_empty():
 		return false
 	var rental_income := 0
+	var property_maintenance := get_total_property_maintenance_cents()
 	for property_id in property_market:
-		var rental_property: Dictionary = property_market[property_id]
-		if bool(rental_property.get("owned", false)):
-			rental_income += int(rental_property.get("rent", 0))
-	var business_income := 0
+		rental_income += get_property_daily_rental_income_cents(str(property_id))
+	var company_revenue := 0
+	var company_expenses := 0
 	for company_id in companies:
-		var company: Dictionary = companies[company_id]
-		business_income += int(company.get("revenue_per_day",0)) - int(company.get("expenses_per_day",0)) - int(company.get("employees",0)) * 900
+		company_revenue += get_company_revenue_per_day(str(company_id))
+		company_expenses += get_company_expenses_per_day(str(company_id))
+	var farm_revenue := 0
+	var farm_expenses := 0
 	for farm_id in farm_assets:
 		if not property_market.has(farm_id) or not bool(property_market[farm_id].get("owned",false)):
 			continue
 		var farm: Dictionary = farm_assets[farm_id]
-		var tree_count := int(farm.get("olive_tree",0)) + int(farm.get("fruit_tree",0))
-		var animal_count := int(farm.get("chicken",0)) + int(farm.get("goat",0)) + int(farm.get("cow",0)) + int(farm.get("sheep",0))
-		business_income += int(farm.get("olive_tree",0)) * 150 + int(farm.get("fruit_tree",0)) * 190 + int(farm.get("chicken",0)) * 90 + int(farm.get("goat",0)) * 260 + int(farm.get("cow",0)) * 520 + int(farm.get("sheep",0)) * 310 - tree_count * 18 - animal_count * 35
-	var daily_net := rental_income + business_income
-	if daily_net >= 0:
-		cash_cents += daily_net
-		lifetime_earnings_cents += daily_net
+		var trees := int(farm.get("olive_tree",0)) + int(farm.get("fruit_tree",0))
+		var chickens := int(farm.get("chicken",0))
+		var goats := int(farm.get("goat",0))
+		var cows := int(farm.get("cow",0))
+		var sheep := int(farm.get("sheep",0))
+		farm_revenue += int(farm.get("olive_tree",0)) * 150 + int(farm.get("fruit_tree",0)) * 190 + chickens * 90 + goats * 260 + cows * 520 + sheep * 310
+		farm_expenses += trees * 18 + (chickens + goats + cows + sheep) * 35
+	var daily_income := rental_income + company_revenue + farm_revenue
+	var daily_operating_expenses := property_maintenance + company_expenses + farm_expenses
+	var living_cost := get_daily_living_cost_cents()
+	var interest := int(ceil(float(debt_cents) * 0.002)) if debt_cents > 0 else 0
+	last_day_income_cents = daily_income
+	last_day_expenses_cents = daily_operating_expenses + living_cost + interest
+	last_day_net_cents = last_day_income_cents - last_day_expenses_cents
+	var operating_net := daily_income - daily_operating_expenses
+	if operating_net >= 0:
+		cash_cents += operating_net
+		lifetime_earnings_cents += operating_net
 	else:
-		var operating_loss := -daily_net
-		var loss_paid := mini(cash_cents,operating_loss)
+		var loss_paid := mini(cash_cents,-operating_net)
 		cash_cents -= loss_paid
-		debt_cents += operating_loss - loss_paid
-	var due := get_daily_living_cost_cents()
-	var paid := mini(cash_cents, due)
-	cash_cents -= paid
-	debt_cents += due - paid
+		debt_cents += -operating_net - loss_paid
+	if interest > 0:
+		debt_cents += interest
+	var paid_living := mini(cash_cents,living_cost)
+	cash_cents -= paid_living
+	debt_cents += living_cost - paid_living
 	last_living_settlement_day = day_number
 	day_number += 1
 	daily_job_completed = false
 	player_energy = STARTING_ENERGY
 	_refresh_daily_jobs()
-	_commit_change("Daily living costs settled")
+	_commit_change("Daily operating accounts and living costs settled")
 	return true
 
 func purchase_property(property_id: String) -> bool:
@@ -259,10 +322,13 @@ func sell_property(property_id: String) -> bool:
 	var item: Dictionary = property_market[property_id]
 	if not bool(item.get("owned", false)) or not str(item.get("company_id", "")).is_empty():
 		return false
+	if farm_assets.has(property_id) and not farm_assets[property_id].is_empty():
+		return false
 	var resale := int(float(item.price) * (0.82 + float(item.stage) * 0.04))
 	cash_cents += resale
 	item.owned = false
 	item.stage = 0
+	item.rent = 0
 	property_market[property_id] = item
 	owned_properties.erase(property_id)
 	_commit_change("Property sold")
@@ -272,7 +338,7 @@ func set_property_rent(property_id: String, daily_rent_cents: int) -> bool:
 	if not property_market.has(property_id) or daily_rent_cents < 0:
 		return false
 	var item: Dictionary = property_market[property_id]
-	if not bool(item.get("owned", false)) or str(item.kind) == "land":
+	if not bool(item.get("owned", false)) or str(item.kind) == "land" or not str(item.get("company_id","")).is_empty():
 		return false
 	item.rent = daily_rent_cents
 	property_market[property_id] = item
@@ -296,6 +362,22 @@ func develop_land(property_id: String) -> bool:
 	_commit_change("Construction stage completed")
 	return true
 
+func renovate_property(property_id: String) -> bool:
+	if not property_market.has(property_id):
+		return false
+	var item: Dictionary = property_market[property_id]
+	if not bool(item.get("owned",false)) or str(item.get("kind","")) in ["land","farm"] or int(item.get("stage",0)) >= 3:
+		return false
+	var next_stage := int(item.get("stage",0)) + 1
+	var cost := int(round(float(item.price) * (0.10 + float(next_stage - 1) * 0.07)))
+	if cash_cents < cost:
+		return false
+	cash_cents -= cost
+	item.stage = next_stage
+	property_market[property_id] = item
+	_commit_change("Property renovation completed")
+	return true
+
 func establish_company(property_id: String, company_name: String, brand_name: String, activity: String) -> bool:
 	if not property_market.has(property_id) or company_name.strip_edges().is_empty() or brand_name.strip_edges().is_empty():
 		return false
@@ -311,20 +393,85 @@ func establish_company(property_id: String, company_name: String, brand_name: St
 		return false
 	cash_cents -= 12000
 	var company_id := "company_%d" % (companies.size() + 1)
-	companies[company_id] = {"name":company_name.strip_edges(),"brand":brand_name.strip_edges(),"activity":activity,"property_id":property_id,"employees":0,"revenue_per_day":int(activity_rates[activity][0]),"expenses_per_day":int(activity_rates[activity][1])}
+	companies[company_id] = {"name":company_name.strip_edges(),"brand":brand_name.strip_edges(),"activity":activity,"property_id":property_id,"employees":0,"level":1,"revenue_per_day":int(activity_rates[activity][0]),"expenses_per_day":int(activity_rates[activity][1])}
+	company_staff[company_id] = []
 	item.company_id = company_id
 	property_market[property_id] = item
 	_commit_change("Company established")
 	return true
 
-func hire_company_employee(company_id: String) -> bool:
-	if not companies.has(company_id) or cash_cents < 3500:
+func get_company_revenue_per_day(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var company: Dictionary = companies[company_id]
+	var bonus := 0.0
+	for role_id in company_staff.get(company_id,[]):
+		bonus += float(company_roles.get(str(role_id),{}).get("revenue_bonus",0.0))
+	return int(round(float(company.get("revenue_per_day",0)) * float(company.get("level",1)) * (1.0 + minf(bonus,0.65))))
+
+func get_company_payroll_per_day(company_id: String) -> int:
+	var total := 0
+	for role_id in company_staff.get(company_id,[]):
+		total += int(company_roles.get(str(role_id),{}).get("daily_salary",0))
+	return total
+
+func get_company_expenses_per_day(company_id: String) -> int:
+	if not companies.has(company_id):
+		return 0
+	var company: Dictionary = companies[company_id]
+	var reduction := 0.0
+	for role_id in company_staff.get(company_id,[]):
+		reduction += float(company_roles.get(str(role_id),{}).get("expense_reduction",0.0))
+	var base := int(round(float(company.get("expenses_per_day",0)) * float(company.get("level",1)) * (1.0 - minf(reduction,0.4))))
+	return base + get_company_payroll_per_day(company_id)
+
+func get_company_profit_per_day(company_id: String) -> int:
+	return get_company_revenue_per_day(company_id) - get_company_expenses_per_day(company_id)
+
+func hire_company_employee(company_id: String, role_id: String = "worker") -> bool:
+	if not companies.has(company_id) or not company_roles.has(role_id):
+		return false
+	var role: Dictionary = company_roles[role_id]
+	if cash_cents < int(role.hire_cost):
+		return false
+	var roster: Array = company_staff.get(company_id,[])
+	if role_id == "manager" and roster.has("manager"):
+		return false
+	cash_cents -= int(role.hire_cost)
+	roster.append(role_id)
+	company_staff[company_id] = roster
+	var company: Dictionary = companies[company_id]
+	company.employees = roster.size()
+	companies[company_id] = company
+	_commit_change("Company employee hired: " + role_id)
+	return true
+
+func fire_company_employee(company_id: String, employee_index: int) -> bool:
+	if not companies.has(company_id):
+		return false
+	var roster: Array = company_staff.get(company_id,[])
+	if employee_index < 0 or employee_index >= roster.size():
+		return false
+	roster.remove_at(employee_index)
+	company_staff[company_id] = roster
+	var company: Dictionary = companies[company_id]
+	company.employees = roster.size()
+	companies[company_id] = company
+	_commit_change("Company employee dismissed")
+	return true
+
+func upgrade_company(company_id: String) -> bool:
+	if not companies.has(company_id):
 		return false
 	var company: Dictionary = companies[company_id]
-	cash_cents -= 3500
-	company.employees = int(company.employees) + 1
+	var level := int(company.get("level",1))
+	var cost := int(round(15000.0 * pow(float(level),1.55)))
+	if cash_cents < cost:
+		return false
+	cash_cents -= cost
+	company.level = level + 1
 	companies[company_id] = company
-	_commit_change("Company employee hired")
+	_commit_change("Company upgraded")
 	return true
 
 func buy_farm_asset(property_id: String, asset_type: String, quantity: int = 1) -> bool:
@@ -356,7 +503,7 @@ func get_net_worth_cents() -> int:
 			total += int(property.price) + int(float(stage_values[stage]) * 0.7)
 	for company_id in companies:
 		var company: Dictionary = companies[company_id]
-		var daily_profit := int(company.get("revenue_per_day",0)) - int(company.get("expenses_per_day",0)) - int(company.get("employees",0)) * 900
+		var daily_profit := get_company_profit_per_day(str(company_id))
 		total += maxi(0,daily_profit) * 90
 	for farm_id in farm_assets:
 		var assets: Dictionary = farm_assets[farm_id]
@@ -651,7 +798,11 @@ func save_game() -> void:
 		"job_work_active": job_work_active,
 		"property_market": property_market,
 		"companies": companies,
+		"company_staff": company_staff,
 		"farm_assets": farm_assets,
+		"last_day_income_cents": last_day_income_cents,
+		"last_day_expenses_cents": last_day_expenses_cents,
+		"last_day_net_cents": last_day_net_cents,
 		"last_living_settlement_day": last_living_settlement_day,
 		"accepted_job_id": accepted_job_id,
 		"cash_cents": cash_cents,
@@ -727,6 +878,23 @@ func _apply_save(data: Dictionary) -> void:
 		property_market = _merge_saved_dictionary(property_market, data.property_market)
 	if data.get("companies") is Dictionary:
 		companies = data.companies.duplicate(true)
+	if data.get("company_staff") is Dictionary:
+		company_staff = data.company_staff.duplicate(true)
+	else:
+		company_staff.clear()
+		for company_id in companies:
+			var legacy_roster: Array = []
+			for employee_index in range(maxi(0,int(companies[company_id].get("employees",0)))):
+				legacy_roster.append("worker")
+			company_staff[company_id] = legacy_roster
+	for company_id in companies:
+		if not company_staff.has(company_id):
+			company_staff[company_id] = []
+		companies[company_id].employees = company_staff[company_id].size()
+		companies[company_id]["level"] = int(companies[company_id].get("level",1))
+	last_day_income_cents = int(data.get("last_day_income_cents",0))
+	last_day_expenses_cents = int(data.get("last_day_expenses_cents",0))
+	last_day_net_cents = int(data.get("last_day_net_cents",0))
 	if data.get("farm_assets") is Dictionary:
 		farm_assets = data.farm_assets.duplicate(true)
 	_refresh_daily_jobs()
@@ -782,7 +950,11 @@ func reset_for_tests() -> void:
 	job_work_actions_required = 0
 	_refresh_daily_jobs()
 	companies.clear()
+	company_staff.clear()
 	farm_assets.clear()
+	last_day_income_cents = 0
+	last_day_expenses_cents = 0
+	last_day_net_cents = 0
 	owned_properties.clear()
 	for property_id in property_market:
 		property_market[property_id].owned = false
