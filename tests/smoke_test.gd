@@ -104,7 +104,7 @@ func _run() -> void:
 		return
 	for boundary_name in ["NorthBoundary", "SouthBoundary", "WestBoundary", "EastBoundary"]:
 		var boundary := bounds_root.get_node_or_null(boundary_name) as StaticBody3D
-		var boundary_shape := boundary.get_node_or_null("CollisionShape3D") as CollisionShape3D if boundary != null else null
+		var boundary_shape := boundary.get_child(0) as CollisionShape3D if boundary != null and boundary.get_child_count() > 0 else null
 		if boundary_shape == null or not (boundary_shape.shape is BoxShape3D):
 			push_error("World bounds test failed: collision wall missing: " + boundary_name)
 			instance.queue_free()
