@@ -34,6 +34,7 @@ var city_root: Node3D
 func _ready() -> void:
 	_create_lighting()
 	_create_city_ground()
+	_create_map_boundaries()
 	_create_camera()
 	_create_districts()
 	_create_business_buildings()
@@ -115,6 +116,29 @@ func _create_city_ground() -> void:
 	ground_collision.position.y = -0.2
 	ground_body.add_child(ground_collision)
 	city_root.add_child(ground_body)
+
+
+func _create_map_boundaries() -> void:
+	# Invisible collision walls keep the player inside the 240 x 240 playable city.
+	# Their inner faces sit at +/-118, leaving a small safety margin before the ground edge.
+	var boundary_specs: Array[Dictionary] = [
+		{"name":"North", "position":Vector3(0, 7.8, -119), "size":Vector3(244, 16, 2)},
+		{"name":"South", "position":Vector3(0, 7.8, 119), "size":Vector3(244, 16, 2)},
+		{"name":"West", "position":Vector3(-119, 7.8, 0), "size":Vector3(2, 16, 244)},
+		{"name":"East", "position":Vector3(119, 7.8, 0), "size":Vector3(2, 16, 244)}
+	]
+	for spec in boundary_specs:
+		var boundary := StaticBody3D.new()
+		boundary.name = "MapBoundary_" + str(spec.name)
+		boundary.collision_layer = 1
+		boundary.collision_mask = 1
+		boundary.position = spec.position
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = spec.size
+		collision.shape = shape
+		boundary.add_child(collision)
+		city_root.add_child(boundary)
 
 func _create_camera() -> void:
 	camera_rig = CAMERA_SCRIPT.new() as CharacterBody3D
