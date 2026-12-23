@@ -6,10 +6,17 @@ const TRIM := Color("#f4e7ca")
 const LEAF := Color("#5d936b")
 const ASPHALT_SHADER := preload("res://materials/stylized_asphalt.gdshader")
 
+# Reuse identical surface materials across generated city meshes.
+var material_cache: Dictionary = {}
+
 func _mat(c: Color, rough: float = 0.82) -> StandardMaterial3D:
+	var key := "%s|%.3f" % [c.to_html(true), rough]
+	if material_cache.has(key):
+		return material_cache[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
+	material_cache[key] = m
 	return m
 
 func _box(p: Node, n: String, s: Vector3, at: Vector3, c: Color) -> MeshInstance3D:
@@ -298,7 +305,9 @@ func _build_architecture_details(building: Node3D, id: String, width: float, hei
 	_box(building,"StorefrontHeader",Vector3(width*0.68,0.16,0.2),Vector3(0,2.72,4.02),Color("#e7d9bb"))
 	for light_side in [-1.0,1.0]:
 		var sconce := _box(building,"FacadeSconce_%s"%str(light_side),Vector3(0.24,0.48,0.16),Vector3(light_side*(width*0.5-0.65),3.05,4.02),Color("#f4d18a"))
-		var sconce_mat := sconce.material_override as StandardMaterial3D
+		# Emissive sconces need their own copy so shared facade materials stay unchanged.
+		var sconce_mat := (sconce.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		sconce.material_override = sconce_mat
 		sconce_mat.emission_enabled = true
 		sconce_mat.emission = Color("#e8b967")
 		sconce_mat.emission_energy_multiplier = 0.65
