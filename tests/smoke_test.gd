@@ -145,7 +145,7 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
-	var traffic_layer := city.get_node_or_null("CityLifeAndTraffic")
+	var traffic_layer := instance.get_node_or_null("City/CityLifeAndTraffic")
 	if traffic_layer == null or int(traffic_layer.get("active_traffic_count")) != 4:
 		push_error("Performance test failed: balanced quality should simulate four active traffic vehicles.")
 		instance.queue_free()
