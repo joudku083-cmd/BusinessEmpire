@@ -373,6 +373,8 @@ func _process(delta: float) -> void:
 		ui_accumulator = 0.0
 		_check_missions()
 		state_changed.emit()
+		if job_work_active:
+			save_game()
 	save_accumulator += delta
 	if save_accumulator >= SAVE_INTERVAL:
 		save_accumulator = 0.0
