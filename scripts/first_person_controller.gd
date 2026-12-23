@@ -1,4 +1,5 @@
 extends CharacterBody3D
+signal interact_requested
 ## First-person on-foot controller with mobile touch controls.
 
 @export var walk_speed: float = 5.2
@@ -83,6 +84,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_apply_look(delta)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_apply_look(event.relative)
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		interact_requested.emit()
 
 func _apply_look(delta: Vector2) -> void:
 	yaw -= delta.x * look_sensitivity
@@ -124,3 +127,21 @@ func _create_touch_controls() -> void:
 	sprint_button.button_down.connect(set_movement.bind("sprint",true))
 	sprint_button.button_up.connect(set_movement.bind("sprint",false))
 	root.add_child(sprint_button)
+	var interact_button := Button.new()
+	interact_button.text = "USE"
+	interact_button.position = Vector2(get_viewport().get_visible_rect().size.x - 104, get_viewport().get_visible_rect().size.y - 168)
+	interact_button.size = Vector2(82,58)
+	interact_button.modulate = Color(0.91,0.79,0.57,0.9)
+	interact_button.focus_mode = Control.FOCUS_NONE
+	interact_button.pressed.connect(func() -> void: interact_requested.emit())
+	root.add_child(interact_button)
+	var crosshair := Label.new()
+	crosshair.text = "+"
+	crosshair.add_theme_font_size_override("font_size", 22)
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	crosshair.position = Vector2(-12,-16)
+	crosshair.size = Vector2(24,32)
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(crosshair)
