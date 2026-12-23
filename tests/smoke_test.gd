@@ -129,6 +129,27 @@ func _run() -> void:
 			instance.queue_free()
 			quit(1)
 			return
+	if pedestrian_layer.get_child_count() < 12:
+		push_error("Pedestrian behavior test failed: ambient population is too small.")
+		instance.queue_free()
+		quit(1)
+		return
+	var test_resident_a := pedestrian_layer.get_child(0) as Node3D
+	var test_resident_b := pedestrian_layer.get_child(1) as Node3D
+	var saved_a := test_resident_a.position
+	var saved_b := test_resident_b.position
+	test_resident_a.position = Vector3(0, 0.12, 0)
+	test_resident_b.position = Vector3(0.5, 0.12, 0)
+	var crowd_separation: Vector3 = pedestrian_layer.call("_separation_force", 0)
+	if crowd_separation.length() < 0.1:
+		push_error("Pedestrian behavior test failed: nearby residents do not repel each other.")
+		test_resident_a.position = saved_a
+		test_resident_b.position = saved_b
+		instance.queue_free()
+		quit(1)
+		return
+	test_resident_a.position = saved_a
+	test_resident_b.position = saved_b
 	var player := instance.get_node("CameraRig") as CharacterBody3D
 	player.call("travel_to", Vector3(500, 0.1, -500))
 	if absf(player.global_position.x) > 117.21 or absf(player.global_position.z) > 117.21:
