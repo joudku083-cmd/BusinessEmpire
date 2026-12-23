@@ -140,6 +140,17 @@ func _run() -> void:
 		instance.queue_free()
 		quit(1)
 		return
+	if int(pedestrian_layer.get("active_population_count")) != 14:
+		push_error("Performance test failed: balanced quality should simulate fourteen active pedestrians.")
+		instance.queue_free()
+		quit(1)
+		return
+	var traffic_layer := city.get_node_or_null("CityLifeAndTraffic")
+	if traffic_layer == null or int(traffic_layer.get("active_traffic_count")) != 4:
+		push_error("Performance test failed: balanced quality should simulate four active traffic vehicles.")
+		instance.queue_free()
+		quit(1)
+		return
 	var test_resident_a := pedestrian_layer.get_child(0) as Node3D
 	var test_resident_b := pedestrian_layer.get_child(1) as Node3D
 	var saved_a := test_resident_a.position
